@@ -1,6 +1,6 @@
 package com.defermentsystem.domain;
 
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.Size;
 
 public class Lecturer extends Person {
 

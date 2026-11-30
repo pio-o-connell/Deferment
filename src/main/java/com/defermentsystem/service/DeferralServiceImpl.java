@@ -7,7 +7,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.security.core.Authentication;
@@ -16,7 +17,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationAdapter;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.defermentsystem.domain.Deferral;
@@ -27,7 +27,7 @@ import com.defermentsystem.repository.DeferralDAO;
 @Transactional(readOnly = true)
 public class DeferralServiceImpl implements DeferralService {
 
-	private static final Logger logger = Logger.getLogger(DeferralServiceImpl.class);
+	private static final Logger logger = LoggerFactory.getLogger(DeferralServiceImpl.class);
 	@Autowired
 	private DeferralDAO deferralDAO;
 	
@@ -236,7 +236,7 @@ public class DeferralServiceImpl implements DeferralService {
 
 	private void writeDocuments(List<Integer> ids, byte[] document, Path uploadDirectory) throws IOException {
 		final List<Path> createdFiles = new ArrayList<Path>();
-		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override
 			public void afterCompletion(int status) {
 				if (status == TransactionSynchronization.STATUS_ROLLED_BACK) {

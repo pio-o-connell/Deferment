@@ -2,7 +2,7 @@
 <html>  
 <head>
 <title>
-<tiles:insertAttribute name="title" ignore="true"></tiles:insertAttribute></title>
+<c:out value="${layoutTitle}"/></title>
 <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.4/jquery.mobile-1.4.4.min.css">
 <script src="https://code.jquery.com/jquery-1.11.1.min.js"></script>
 <script src="https://code.jquery.com/mobile/1.4.4/jquery.mobile-1.4.4.min.js"></script>
@@ -37,19 +37,19 @@ margin: 16px; }
 
 <!--header--> 
 <div data-role="header" data-position="fixed" data-theme="b" > 	
-		<tiles:insertAttribute name="header"  />
+		<jsp:include page="/WEB-INF/jsp/templating/header.jsp" />
 </div> 
 
 <!--main body with a panel to the left -->
 		
 <div data-role="main" class="ui-content" id="pageone">	
 	<a href="#myPanelDefault" class="ui-btn ui-btn-inline ui-corner-all ui-shadow">Menu Options</a>
-	<tiles:insertAttribute name="body" />
+	<jsp:include page="${layoutBody}" />
 </div>			
 		
 <!--footer-->	
 <div  data-role="footer" data-position="fixed" data-theme="b">
-	<tiles:insertAttribute name="footer" />
+	<jsp:include page="/WEB-INF/jsp/templating/footer.jsp" />
 </div>
 
 

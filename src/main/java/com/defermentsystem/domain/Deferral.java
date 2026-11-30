@@ -1,6 +1,6 @@
 package com.defermentsystem.domain;
 
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.web.multipart.MultipartFile;
 

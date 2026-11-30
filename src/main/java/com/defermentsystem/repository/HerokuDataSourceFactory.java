@@ -3,7 +3,7 @@ package com.defermentsystem.repository;
 import java.net.URI;
 import java.net.URISyntaxException;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 

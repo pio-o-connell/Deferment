@@ -1,0 +1,20 @@
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{ISO8601} %-5level [%thread] %logger - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <appender name="CGLIB_WARNINGS" class="ch.qos.logback.core.FileAppender">
+        <file>${deferment.build.directory:-target}/cglib-proxy-warnings.log</file>
+        <append>true</append>
+        <encoder>
+            <pattern>%d{ISO8601} %-5level [%thread] %logger - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="org.dbunit.dataset.AbstractTableMetaData" level="ERROR"/>
+    <logger name="org.springframework.aop.framework.CglibAopProxy" level="WARN" additivity="false">
+        <appender-ref ref="CGLIB_WARNINGS"/>
+    </logger>
+    <root level="WARN"><appender-ref ref="CONSOLE"/></root>
+</configuration>

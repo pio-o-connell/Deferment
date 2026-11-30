@@ -19,32 +19,11 @@
 
 <mvc:resources location="/resources/" mapping="/resources/**"/>
 
-<!-- <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
-	<property name="prefix">
-    	<value>/WEB-INF/jsp/</value>
-    </property>
-    <property name="suffix">
-        <value>.jsp</value>
-    </property>
-</bean> -->
- 
- 
- <bean id="tilesViewResolver" class="org.springframework.web.servlet.view.UrlBasedViewResolver">
-		<property name="viewClass" value="org.springframework.web.servlet.view.tiles3.TilesView"/>
-		<property name="order" value="0" />		
-</bean> 
-	
-	<!--Tiles Support -->
-<bean id="tilesConfigurer" class="org.springframework.web.servlet.view.tiles3.TilesConfigurer" >
-		<property name="definitions">			
-			<value>/WEB-INF/tiles.xml</value>
-		</property>
-</bean>
+<import resource="views.xml"/>
 
+<bean id="viewResolver" class="org.springframework.web.servlet.view.BeanNameViewResolver"/>
 <bean id="multipartResolver"
-        class="org.springframework.web.multipart.commons.CommonsMultipartResolver">
-  <property name="maxUploadSize" value="5242880"/>
-  </bean>    
+        class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
 	
 
 </beans>

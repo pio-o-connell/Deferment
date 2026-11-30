@@ -36,8 +36,17 @@ public class DatabaseConfigurationTest {
 
     @Test
     public void localConfigurationStillWorks() {
+        assertLocalConfiguration("com.mysql.cj.jdbc.Driver");
+    }
+
+    @Test
+    public void legacyMysqlDriverClassStillWorks() {
+        assertLocalConfiguration("com.mysql.jdbc.Driver");
+    }
+
+    private void assertLocalConfiguration(String driverClassName) {
         MockEnvironment environment = new MockEnvironment()
-                .withProperty("jdbc.driverClassName", "com.mysql.jdbc.Driver")
+                .withProperty("jdbc.driverClassName", driverClassName)
                 .withProperty("jdbc.url", "jdbc:mysql://localhost:3307/spring_project")
                 .withProperty("jdbc.username", "local-user")
                 .withProperty("jdbc.password", "local-password");

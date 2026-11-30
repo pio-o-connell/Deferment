@@ -2,7 +2,6 @@ package com.defermentsystem.mvc;
 
 import java.util.List;
 import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 import org.junit.*;
 import org.junit.runner.RunWith;
 
@@ -53,7 +52,7 @@ public class ModuleTest {
 	public void setUp() throws Exception {
 		driver = HeadlessChromeDriver.create();
 		baseUrl = "http://localhost:8080/";
-		driver.manage().timeouts().implicitlyWait(30, TimeUnit.SECONDS);
+		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(30));
 	}
 
 	

@@ -56,6 +56,12 @@ public class StaticConfigurationTest {
             equal("DispatcherServlet registrations (" + DESCRIPTOR + ")",
                     Collections.singletonList("mvc-dispatcher"),
                     texts(web, "//*[local-name()='servlet'][*[local-name()='servlet-class' and normalize-space(.)='org.springframework.web.servlet.DispatcherServlet']]/*[local-name()='servlet-name']"));
+            equal("Multipart file size limit (" + DESCRIPTOR + ")",
+                    Collections.singletonList("5242880"),
+                    texts(web, "//*[local-name()='servlet'][*[local-name()='servlet-name' and normalize-space(.)='mvc-dispatcher']]/*[local-name()='multipart-config']/*[local-name()='max-file-size']"));
+            equal("Multipart request size limit (" + DESCRIPTOR + ")",
+                    Collections.singletonList("5308416"),
+                    texts(web, "//*[local-name()='servlet'][*[local-name()='servlet-name' and normalize-space(.)='mvc-dispatcher']]/*[local-name()='multipart-config']/*[local-name()='max-request-size']"));
         }
         if (root != null) {
             scan(root, ROOT, set("com.defermentsystem.service", "com.defermentsystem.repository"));
@@ -71,9 +77,10 @@ public class StaticConfigurationTest {
             scan(child, CHILD, set("com.defermentsystem.controllers"));
             beans(child, CHILD, map(
                     "validator", "org.springframework.validation.beanvalidation.LocalValidatorFactoryBean",
-                    "tilesViewResolver", "org.springframework.web.servlet.view.UrlBasedViewResolver",
-                    "tilesConfigurer", "org.springframework.web.servlet.view.tiles3.TilesConfigurer",
-                    "multipartResolver", "org.springframework.web.multipart.commons.CommonsMultipartResolver"));
+                    "viewResolver", "org.springframework.web.servlet.view.BeanNameViewResolver",
+                    "multipartResolver", "org.springframework.web.multipart.support.StandardServletMultipartResolver"));
+            equal("View definitions import (" + CHILD + ")", Collections.singletonList("views.xml"),
+                    texts(child, "//*[local-name()='import' and namespace-uri()='http://www.springframework.org/schema/beans']/@resource"));
             equal("MVC annotation validator (" + CHILD + ")", Collections.singletonList("validator"),
                     texts(child, "//*[local-name()='annotation-driven' and namespace-uri()='http://www.springframework.org/schema/mvc']/@validator"));
             equal("MVC annotation configuration count (" + CHILD + ")", 1,
@@ -85,6 +92,7 @@ public class StaticConfigurationTest {
                     "roleBasedAuthenticationSuccessHandler", "com.defermentsystem.security.RoleBasedAuthenticationSuccessHandler",
                     "bcryptPasswordEncoder", "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
                     "jdbcUserDetailsService", "org.springframework.security.core.userdetails.jdbc.JdbcDaoImpl",
+                    "jspSecurityExpressionHandler", "com.defermentsystem.security.JspSecurityExpressionHandler",
                     "migratingAuthenticationProvider", "com.defermentsystem.security.MigratingDaoAuthenticationProvider"));
         }
         if (repository != null) {
@@ -95,10 +103,14 @@ public class StaticConfigurationTest {
                     "txTemplate", "org.springframework.transaction.support.TransactionTemplate"));
             transactionConfiguration(repository, REPOSITORY);
         }
-        for (Document document : Arrays.asList(root, child, security, repository)) {
+        for (Document document : Arrays.asList(root, security, repository)) {
             if (document != null) {
                 equal("Unexpected XML imports or aliases (" + document.getDocumentURI() + ")",
                         0, nodes(document, "//*[namespace-uri()='http://www.springframework.org/schema/beans' and (local-name()='import' or local-name()='alias')]").getLength());
+            }
+            if (child != null) {
+                equal("Unexpected XML aliases (" + CHILD + ")", 0,
+                        nodes(child, "//*[namespace-uri()='http://www.springframework.org/schema/beans' and local-name()='alias']").getLength());
             }
         }
         assertTrue("Static configuration failures:\n" + failures, failures.isEmpty());

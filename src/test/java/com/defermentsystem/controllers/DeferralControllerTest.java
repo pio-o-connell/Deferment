@@ -27,7 +27,7 @@ import org.springframework.ui.ModelMap;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.fileUpload;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -43,6 +43,20 @@ public class DeferralControllerTest {
 
 	@Rule
 	public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
+	@Test
+	public void studentCannotSubmitForAnotherStudent() {
+		DeferralController controller = new DeferralController();
+		Deferral deferral = new Deferral();
+		deferral.setStudentId("R0004444");
+		try {
+			controller.displayModuleDeferralPage1(deferral,
+					new BeanPropertyBindingResult(deferral, "deferral"), principal("R0020934"), new ModelMap());
+			fail("Expected student ownership rejection");
+		} catch (AccessDeniedException expected) {
+			assertTrue(expected.getMessage().contains("own deferrals"));
+		}
+	}
 
 	@Test
 	public void failedSubmissionsReturnErrorWithoutSendingMail() throws IOException {
@@ -232,6 +246,10 @@ public class DeferralControllerTest {
 					submissions[0]++;
 					return 1;
 				}
+				if ("submitProgrammeDeferral".equals(method.getName())) {
+					submissions[0]++;
+					return new java.util.ArrayList<Integer>(Collections.singletonList(1));
+				}
 				if ("decideDeferral".equals(method.getName())) {
 					decisions[0]++;
 					return null;
@@ -271,12 +289,24 @@ public class DeferralControllerTest {
 		resolver.setPrefix("/WEB-INF/jsp/");
 		resolver.setSuffix(".jsp");
 		MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).setViewResolvers(resolver).build();
-		assertEquals(200, mvc.perform(fileUpload("/admin/deferral/addModuleDeferralPage2")
+		assertEquals(200, mvc.perform(multipart("/admin/deferral/addModuleDeferralPage2")
 				.file(pdfDocument())
 				.param("studentId", "R0004444").param("moduleId", "Module").param("programmeId", "24248")
 				.principal(principal("R0004444")))
 				.andReturn().getResponse().getStatus());
 		assertEquals(1, submissions[0]);
+		assertEquals("displayDeferrals", mvc.perform(multipart("/admin/deferral/addProgrammeDeferralPage2")
+				.file(pdfDocument(5242880))
+				.param("studentId", "R0004444").param("programmeId", "KCMSD_Y5")
+				.principal(principal("R0004444")))
+				.andReturn().getModelAndView().getViewName());
+		assertEquals(2, submissions[0]);
+		assertEquals("displayError", mvc.perform(multipart("/admin/deferral/addModuleDeferralPage2")
+				.file(pdfDocument(5242881))
+				.param("studentId", "R0004444").param("moduleId", "Module").param("programmeId", "24248")
+				.principal(principal("R0004444")))
+				.andReturn().getModelAndView().getViewName());
+		assertEquals(2, submissions[0]);
 		assertEquals(200, mvc.perform(post("/admin/deferral/modify/id/1/decision")
 				.principal(principal("L001")).param("approval", "Rejected").param("rejectionReason", "reason"))
 				.andReturn().getResponse().getStatus());
@@ -299,6 +329,15 @@ public class DeferralControllerTest {
 	private MockMultipartFile pdfDocument() {
 		return new MockMultipartFile("file", "form.pdf", "application/pdf",
 				"%PDF-1.4\n%%EOF".getBytes(StandardCharsets.US_ASCII));
+	}
+
+	private MockMultipartFile pdfDocument(int size) {
+		byte[] document = new byte[size];
+		byte[] header = "%PDF-1.4\n".getBytes(StandardCharsets.US_ASCII);
+		byte[] trailer = "%%EOF".getBytes(StandardCharsets.US_ASCII);
+		System.arraycopy(header, 0, document, 0, header.length);
+		System.arraycopy(trailer, 0, document, size - trailer.length, trailer.length);
+		return new MockMultipartFile("file", "form.pdf", "application/pdf", document);
 	}
 
 	private <T> T proxy(Class<T> type, InvocationHandler handler) {

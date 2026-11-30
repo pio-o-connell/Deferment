@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <bean id="layoutView" abstract="true" class="org.springframework.web.servlet.view.JstlView">
+        <property name="url" value="/WEB-INF/jsp/templating/layout.jsp"/>
+    </bean>
+
+    <bean id="home" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Home',layoutBody='/WEB-INF/jsp/home.jsp'"/></bean>
+    <bean id="studentDashboard" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Student dashboard',layoutBody='/WEB-INF/jsp/dashboard/student.jsp'"/></bean>
+    <bean id="lecturerDashboard" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Lecturer dashboard',layoutBody='/WEB-INF/jsp/dashboard/lecturer.jsp'"/></bean>
+    <bean id="administratorDashboard" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Administrator dashboard',layoutBody='/WEB-INF/jsp/dashboard/administrator.jsp'"/></bean>
+    <bean id="studentApplications" parent="layoutView"><property name="attributesCSV" value="layoutTitle='My applications',layoutBody='/WEB-INF/jsp/dashboard/studentApplications.jsp'"/></bean>
+    <bean id="lecturerDeferrals" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Lecturer applications',layoutBody='/WEB-INF/jsp/dashboard/lecturerDeferrals.jsp'"/></bean>
+
+    <bean id="displayStudents" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Students List',layoutBody='/WEB-INF/jsp/student/listall.jsp'"/></bean>
+    <bean id="displayStudent" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Display Student',layoutBody='/WEB-INF/jsp/student/display.jsp'"/></bean>
+    <bean id="newStudent" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Add New Student',layoutBody='/WEB-INF/jsp/student/newStudent.jsp'"/></bean>
+    <bean id="modifyStudentForm" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Modify Student',layoutBody='/WEB-INF/jsp/student/modifyStudentForm.jsp'"/></bean>
+    <bean id="studentSearch" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Student Search',layoutBody='/WEB-INF/jsp/student/studentSearch.jsp'"/></bean>
+
+    <bean id="displayModules" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Modules List',layoutBody='/WEB-INF/jsp/module/listall.jsp'"/></bean>
+    <bean id="displayModulesId" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Modules List',layoutBody='/WEB-INF/jsp/module/displayModulesId.jsp'"/></bean>
+    <bean id="deleteModules" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Delete Modules',layoutBody='/WEB-INF/jsp/module/delete1.jsp'"/></bean>
+    <bean id="displaySearchByStudentId" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Students List',layoutBody='/WEB-INF/jsp/module/listbystudent1.jsp'"/></bean>
+    <bean id="displayModulesByStudentId" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Modules by Student',layoutBody='/WEB-INF/jsp/module/listall.jsp'"/></bean>
+    <bean id="newMAdd1" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Add New Module',layoutBody='/WEB-INF/jsp/module/newMAdd1.jsp'"/></bean>
+    <bean id="displayAddedModule1" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Displaying Added Module',layoutBody='/WEB-INF/jsp/module/display1.jsp'"/></bean>
+    <bean id="displayModifiedModule" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Displaying Modified Module',layoutBody='/WEB-INF/jsp/module/display1.jsp'"/></bean>
+    <bean id="modifyModule" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Modify Module',layoutBody='/WEB-INF/jsp/module/modifyModule.jsp'"/></bean>
+    <bean id="moduleSearch" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Module Search',layoutBody='/WEB-INF/jsp/module/moduleSearch.jsp'"/></bean>
+
+    <bean id="displayDeferrals" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Deferrals List',layoutBody='/WEB-INF/jsp/deferral/listall.jsp'"/></bean>
+    <bean id="displayDeferralsByStudent" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Deferrals List',layoutBody='/WEB-INF/jsp/deferral/listbystudent.jsp'"/></bean>
+    <bean id="newModuleDeferralPage1" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Add New Module Deferral',layoutBody='/WEB-INF/jsp/deferral/newModuleDeferralPage1.jsp'"/></bean>
+    <bean id="newModuleDeferralPage2" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Add New Module Deferral',layoutBody='/WEB-INF/jsp/deferral/newModuleDeferralPage2.jsp'"/></bean>
+    <bean id="newProgrammeDeferralPage1" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Add New Programme Deferral',layoutBody='/WEB-INF/jsp/deferral/newProgrammeDeferralPage1.jsp'"/></bean>
+    <bean id="newProgrammeDeferralPage2" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Add New Programme Deferral',layoutBody='/WEB-INF/jsp/deferral/newProgrammeDeferralPage2.jsp'"/></bean>
+    <bean id="displayDeferral" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Display Deferral',layoutBody='/WEB-INF/jsp/deferral/display.jsp'"/></bean>
+    <bean id="modifyDefForm" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Modify Deferral',layoutBody='/WEB-INF/jsp/deferral/modifyDefForm.jsp'"/></bean>
+    <bean id="displayError" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Error',layoutBody='/WEB-INF/jsp/deferral/error.jsp'"/></bean>
+
+    <bean id="displayLecturers" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Lecturers List',layoutBody='/WEB-INF/jsp/lecturer/listall.jsp'"/></bean>
+    <bean id="displayLecturer" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Display Lecturer',layoutBody='/WEB-INF/jsp/lecturer/display.jsp'"/></bean>
+    <bean id="newLecturer" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Add New Lecturer',layoutBody='/WEB-INF/jsp/lecturer/newLecturer.jsp'"/></bean>
+    <bean id="modifyLecForm" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Modify Lecturer',layoutBody='/WEB-INF/jsp/lecturer/modifyLecForm.jsp'"/></bean>
+    <bean id="lecturerSearch" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Lecturer Search',layoutBody='/WEB-INF/jsp/lecturer/lecturerSearch.jsp'"/></bean>
+
+    <bean id="displayProgrammes" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Programme List',layoutBody='/WEB-INF/jsp/programme/listall.jsp'"/></bean>
+    <bean id="newProgramme" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Create new Programme',layoutBody='/WEB-INF/jsp/programme/newProgramme.jsp'"/></bean>
+    <bean id="displayProgramme" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Display Programme',layoutBody='/WEB-INF/jsp/programme/displayProgramme.jsp'"/></bean>
+    <bean id="removeProgramme" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Remove a Programme',layoutBody='/WEB-INF/jsp/programme/removeProgramme.jsp'"/></bean>
+    <bean id="studentsProgForm" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Programme List',layoutBody='/WEB-INF/jsp/programme/studentsProgForm.jsp'"/></bean>
+    <bean id="aProgForm" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Programme Form',layoutBody='/WEB-INF/jsp/programme/progIdForm.jsp'"/></bean>
+    <bean id="aModifyProgForm" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Programme Form',layoutBody='/WEB-INF/jsp/programme/displayAModifyProgForm.jsp'"/></bean>
+    <bean id="displayTheProgrammeToModify" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Programme Form',layoutBody='/WEB-INF/jsp/programme/displayTheProgrammeToModify.jsp'"/></bean>
+    <bean id="displayTheProgrammeToModifyWithButton" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Programme Form',layoutBody='/WEB-INF/jsp/programme/displayTheProgrammeToModifyWithButton.jsp'"/></bean>
+    <bean id="login" parent="layoutView"><property name="attributesCSV" value="layoutTitle='Login',layoutBody='/WEB-INF/jsp/templating/login.jsp'"/></bean>
+</beans>

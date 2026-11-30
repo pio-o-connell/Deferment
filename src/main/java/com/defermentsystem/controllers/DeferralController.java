@@ -11,12 +11,13 @@ import java.security.Principal;
 import java.util.Date;
 import java.util.List;
 
-import javax.servlet.ServletContext;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.validation.Valid;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.mail.MailException;
@@ -51,7 +52,7 @@ import com.defermentsystem.exceptions.InvalidDeferralStateException;
 @RequestMapping("/admin/deferral")
 public class DeferralController {
 
-	private static final Logger logger = Logger.getLogger(DeferralController.class);
+	private static final Logger logger = LoggerFactory.getLogger(DeferralController.class);
 	private static final long MAX_DOCUMENT_SIZE = 5L * 1024L * 1024L;
 
 	@Autowired

@@ -13,6 +13,7 @@ All repository changes described here are local. No commit, push, or deployment 
 - [Deferment System](#deferment-system)
   - [Contents](#contents)
   - [1. Project Overview](#1-project-overview)
+    - [Migration and compatibility](#migration-and-compatibility)
   - [Quality Enhancement Programme](#quality-enhancement-programme)
   - [2. Features](#2-features)
     - [Implemented](#implemented)
@@ -29,6 +30,7 @@ All repository changes described here are local. No commit, push, or deployment 
     - [Module deferral submission](#module-deferral-submission)
     - [Programme deferral submission](#programme-deferral-submission)
     - [Approval and rejection](#approval-and-rejection)
+    - [Role walkthroughs](#role-walkthroughs)
   - [8. Transaction Management](#8-transaction-management)
     - [Propagation used by deferral repositories](#propagation-used-by-deferral-repositories)
     - [Transaction lifecycle](#transaction-lifecycle)
@@ -48,15 +50,22 @@ All repository changes described here are local. No commit, push, or deployment 
   - [14. Database](#14-database)
     - [Deferral status](#deferral-status)
   - [Database Installation and Default Test Accounts](#database-installation-and-default-test-accounts)
+    - [Database installation](#database-installation)
+    - [Database structure](#database-structure)
+    - [Default academic data](#default-academic-data)
+    - [Default login accounts](#default-login-accounts)
+    - [Default test application](#default-test-application)
   - [15. Technologies](#15-technologies)
   - [16. Configuration](#16-configuration)
     - [Local database](#local-database)
     - [PostgreSQL](#postgresql)
+    - [SMTP](#smtp)
   - [17. Building and Running](#17-building-and-running)
   - [18. Testing](#18-testing)
     - [Maven package](#maven-package)
     - [DAO integration tests](#dao-integration-tests)
     - [Transaction integration tests](#transaction-integration-tests)
+    - [Authentication, authorization, and mail tests](#authentication-authorization-and-mail-tests)
     - [Static configuration test](#static-configuration-test)
     - [Spring application-context diagnostic](#spring-application-context-diagnostic)
     - [Combined configuration checker](#combined-configuration-checker)
@@ -86,9 +95,41 @@ The application provides:
 - Approval and rejection of pending deferrals
 - Student, lecturer, module, and programme administration
 - Admissions email notifications
-- JSP views composed with Apache Tiles
+- JSP views composed with a shared layout
 
-The project remains a conventional Java 8 Spring MVC 4, Spring JDBC, JSP, JSTL, and Apache Tiles application. It is not a Spring Boot, REST, JPA, SPA, or microservices application.
+The local migration targets Java 25, Spring MVC 7, Spring JDBC, Jakarta JSP and Tomcat 11. Apache Tiles has been replaced by Spring view definitions and a shared JSP layout. It is not a Spring Boot, REST, JPA, SPA, or microservices application.
+
+The migration is not yet production-ready. Selected tests passed on isolated embedded and standalone Tomcat deployments, but not all application workflows have been verified. The application's port 3307 is served by MySQL 5.7; a separate MySQL 8.4 server is also installed. Selected isolated MySQL 8.4 tests passed only after allowing a deprecated legacy foreign key during schema creation.
+
+### Migration and compatibility
+
+This table compares the original Maven baseline with the current migration. The change is intended to retain the existing Spring MVC/JDBC/Security, XML configuration, JSP and Maven WAR architecture while replacing APIs and libraries that are incompatible with Java 25, Jakarta EE and Tomcat 11.
+
+| Component | Original version or arrangement | Current version or arrangement | Status |
+|---|---|---|---|
+| Java compiler target | Java 8 | Java 25 | Changed |
+| Spring Framework | 4.0.0.RELEASE | 7.1.0 | Changed |
+| Spring Security | 3.2.5.RELEASE | 7.2.0 | Changed |
+| Application architecture | Spring MVC, Spring JDBC, Spring transactions, XML configuration, JSP, Maven WAR | Same architecture | Unchanged |
+| Servlet API | Java EE `javax.servlet` 3.1.0 | Jakarta Servlet 6.1.0 | Changed |
+| JSP tag library | JSTL 1.2 | Jakarta Tags API 3.0.2 and implementation 3.0.1 | Changed |
+| Page layouts | Apache Tiles 3.0.1 | Spring view definitions and shared JSP layout | Replaced |
+| Multipart uploads | Commons FileUpload 1.3.1 resolver | Servlet multipart support via `StandardServletMultipartResolver` | Replaced |
+| Mail | JavaMail 1.4.7 (`javax.mail`) | Jakarta Mail 2.0.5 | Changed |
+| Validation API | `javax.validation` 1.1.0.Final | Jakarta Validation 3.1.1 | Changed |
+| Hibernate Validator | 5.0.1.Final | 9.2.0.Final | Changed |
+| Embedded Tomcat | 8.5.23 | 11.0.29 | Changed |
+| MySQL Connector/J | 5.1.6 | 9.7.0 | Changed |
+| PostgreSQL JDBC | 9.4.1212 | 42.7.15 | Changed; PostgreSQL runtime not validated |
+| HSQLDB test database | 2.0.0 | 2.7.4 | Changed |
+| DBUnit | 2.4.9 | 3.5.3 | Changed |
+| Spring Test DBUnit | 1.1.0 | 1.1.0 | Unchanged |
+| JUnit | 4.11 | 4.13.2 | Changed |
+| Selenium | 4.13.0 | 4.54.0 | Changed |
+| Logging | SLF4J 1.5.8 with Log4j 1.2.12 | SLF4J 2.0.17 with Logback 1.5.38 | Replaced |
+| Maven packaging | WAR | WAR | Unchanged |
+
+Maven 3.9.12 is the installed build tool and is not pinned as a Maven Wrapper version in the project. The application's existing MySQL server on port 3307 remains MySQL 5.7; MySQL 8.4 checks used an isolated test instance. Its default foreign-key rule exposes a legacy schema compatibility issue, documented under [Testing](#18-testing); the application schema has not been redesigned as part of this migration.
 
 ---
 
@@ -99,7 +140,7 @@ The local implementation is structured around the four objectives in the [Applic
 | Objective | Current local status |
 |---|---|
 | Security | JDBC authentication, BCrypt migration, role-aware dashboards, URL authorisation, CSRF protection, student ownership checks, and assigned-lecturer decision enforcement are implemented. Broad CRUD and all-role browser coverage remains incomplete. |
-| Transactions | Selected deferral submission and decision workflows use Spring transaction boundaries and conditional updates. HSQLDB commit, rollback, file-cleanup and concurrent-decision tests provide selected evidence; MySQL concurrency and every administrator CRUD workflow are not fully verified. |
+| Transactions | Selected deferral submission and decision workflows use Spring transaction boundaries and conditional updates. HSQLDB and isolated MySQL tests provide selected evidence; MySQL concurrency and every administrator CRUD workflow are not fully verified. |
 | Notifications | JavaMail configuration is externalised and notification failure is kept separate from a committed deferral. Unit tests use a recording sender. Live SMTP delivery and durable retries are not implemented or verified. |
 | Testing | Maven unit, DAO, transaction, security, mail, context-diagnostic, and Selenium test infrastructure is present. Test scope and environment limits are recorded in the [Transaction Test Matrix](#11-transaction-test-matrix) and [Testing](#18-testing) sections. |
 
@@ -124,7 +165,7 @@ The specification is a design and verification target, not evidence that every p
 - Decision lecturer and optional rejection reason on individual deferrals
 - Rollback cleanup for newly written supporting documents
 - CRUD workflows for students, lecturers, modules, and programmes
-- Shared JSP layout through Apache Tiles
+- Shared JSP layout through Spring view definitions
 - Embedded Tomcat launch support
 - HSQLDB-based DAO and transaction integration testing
 - Selenium browser-test classes
@@ -141,7 +182,7 @@ The specification is a design and verification target, not evidence that every p
 - Crash-safe coordination of PDF files and database commits
 - Durable email retries
 - Live SMTP delivery verification
-- MySQL concurrency verification
+- Comprehensive MySQL concurrency verification
 - A separate decision-history schema
 - A document-reference database table
 - A transactional notification outbox
@@ -181,12 +222,12 @@ flowchart LR
         Controller[Controllers]
         Validation[Validation]
         ModelAndView[ModelAndView]
-        Tiles[Apache Tiles views]
+        Views[Spring view definitions and JSP layout]
 
         Dispatcher --> Controller
         Controller --> Validation
         Controller --> ModelAndView
-        ModelAndView -->|resolves| Tiles
+        ModelAndView -->|resolves| Views
     end
 
     Filter --> Security
@@ -200,7 +241,7 @@ flowchart LR
 
 `diagnostic-results.png` is a pre-refactor baseline showing the original context-registration problem, not evidence of the current configuration. See the [context diagnostic](#spring-application-context-diagnostic) for the current checks.
 
-The MVC flow resolves a returned `ModelAndView` through Apache Tiles and renders the configured JSP view.
+The MVC flow resolves a returned `ModelAndView` through Spring view beans and renders it using the shared JSP layout.
 
 ---
 
@@ -239,7 +280,7 @@ The `mvc-dispatcher` `DispatcherServlet` loads `mvc-dispatcher-servlet.xml` and 
 - Spring MVC controllers
 - MVC annotation handling
 - Bean validation
-- Apache Tiles configuration
+- Spring view definitions and the shared JSP layout
 - Multipart upload handling
 - Static resource handling
 
@@ -269,10 +310,10 @@ Restricting each context's component scan prevents broad scanning from creating 
 |---|---|
 | `src/main/webapp/WEB-INF/root-context.xml` | Root infrastructure, component scanning, database configuration, transactions, mail |
 | `src/main/webapp/WEB-INF/spring-security.xml` | JDBC authentication, Spring Security filter chain |
-| `src/main/webapp/WEB-INF/mvc-dispatcher-servlet.xml` | Controllers, MVC validation, Tiles, multipart handling, static resources |
+| `src/main/webapp/WEB-INF/mvc-dispatcher-servlet.xml` | Controllers, MVC validation, view resolution, multipart handling, static resources |
 | `src/main/webapp/WEB-INF/web.xml` | Root context listener, DispatcherServlet, Spring Security filter |
 | `src/main/resources/repository-context.xml` | Repository test and command-line `App` context |
-| `src/main/webapp/WEB-INF/tiles.xml` | Server-rendered JSP view definitions |
+| `src/main/webapp/WEB-INF/views.xml` | Server-rendered JSP view definitions |
 
 <a id="mvc-annotation-configuration"></a>
 
@@ -828,20 +869,21 @@ The application was not launched with these MySQL seed accounts in this implemen
 
 | Area | Technology |
 |---|---|
-| Language/runtime | Java 8 |
-| Web framework | Spring MVC 4.0.0 |
-| Security | Spring Security 3.2.5 |
+| Language/runtime | Java 25 |
+| Web framework | Spring MVC 7.1.0 |
+| Security | Spring Security 7.2.0 |
 | Persistence | Spring JDBC / `JdbcTemplate` / `JdbcDaoSupport` |
 | Transaction management | Spring `DataSourceTransactionManager` |
-| View layer | JSP, JSTL, Apache Tiles 3.0.1 |
-| Validation | Bean Validation 1.1 / Hibernate Validator 5.0.1 |
-| Local database | MySQL 5.x; MySQL connector 5.1.6 |
-| Cloud database | PostgreSQL through `DATABASE_URL`; JDBC driver 9.4.1212 |
-| Test database | HSQLDB 2.0.0 |
-| Testing | JUnit 4.11, DBUnit 2.4.9, Spring Test DBUnit 1.1.0, Selenium 4.13.0, Log4j 1.2.12 |
-| Embedded server | Apache Tomcat 8.5.23 |
-| Mail | JavaMail 1.4.7 |
-| File upload | Apache Commons FileUpload 1.3.1 |
+| View layer | Jakarta JSP and Tags, Spring view definitions and shared layout |
+| Validation | Jakarta Validation 3.1 / Hibernate Validator 9.2.0.Final |
+| Local database | Application port 3307: MySQL 5.7; separate MySQL 8.4 installation; Connector/J 9.7.0 |
+| Cloud database | PostgreSQL through `DATABASE_URL`; JDBC driver 42.7.15 (not validated in this migration) |
+| Test database | HSQLDB 2.7.4; isolated MySQL 5.7 and 8.4 for selected tests |
+| Testing | JUnit 4.13.2, DBUnit 3.5.3, Spring Test DBUnit 1.1.0, Selenium 4.54.0 |
+| Embedded server | Apache Tomcat 11.0.29 |
+| Mail | Jakarta Mail 2.0.5 |
+| File upload | Jakarta Servlet multipart handling |
+| Logging | SLF4J 2 and Logback |
 | Build | Maven 3, WAR packaging |
 
 ---
@@ -861,13 +903,15 @@ Spring application-context responsibilities are listed in [Configuration Respons
 Create an ignored `src/main/resources/prop.properties` file using environment-appropriate values:
 
 ```properties
-jdbc.driverClassName=com.mysql.jdbc.Driver
+jdbc.driverClassName=com.mysql.cj.jdbc.Driver
 jdbc.url=jdbc:mysql://localhost:3307/spring_project
 jdbc.username=<local-database-user>
 jdbc.password=<local-database-password>
 ```
 
 Do not commit database credentials or SMTP credentials.
+
+MySQL Workbench 8.0 is a client, not the database server. Although MySQL Server 8.4 is installed separately, the application port above belongs to the MySQL 5.7 service. Do not switch the application or move data without a backup, an isolated migration rehearsal, and separate authorization. Oracle's [Connector/J 9.7 release notes](https://dev.mysql.com/doc/relnotes/connector-j/en/news-9-7-0.html) specify MySQL 8.0 and later; its [download page](https://dev.mysql.com/downloads/connector/j/) also describes broad 5.7 compatibility. Resolve that documentation discrepancy with Oracle before relying on 5.7 in production.
 
 <a id="heroku-postgresql"></a>
 
@@ -907,19 +951,21 @@ Build the WAR:
 mvn clean package
 ```
 
+On Windows, Maven uses `%LOCALAPPDATA%\Deferment\build` instead of the OneDrive `target` directory. The old `target` directory is not removed. On other operating systems the build continues to use `target`. Multiple checkouts on the same Windows account share the local build directory; do not build them concurrently.
+
 The default build excludes browser UI tests through the Maven Surefire configuration.
 
 To build without running tests, use `mvn clean package -DskipTests`.
 
-Run with an embedded server after building:
+For the embedded server on Windows, the package phase copies runtime dependencies, including embedded Tomcat, to the local build directory:
 
 ```powershell
-java -cp "target/SpringWebProject/WEB-INF/classes;target/SpringWebProject/WEB-INF/lib/*" com.defermentsystem.controllers.HerokuMain
+java -cp "$env:LOCALAPPDATA\Deferment\build\classes;$env:LOCALAPPDATA\Deferment\build\lib\*" com.defermentsystem.controllers.HerokuMain
 ```
 
-The README command may require classpath separators or deployment-container classloading to match the local Java/Maven environment.
+The command is for Windows. Ensure the configured database and document directory are appropriate before starting the application.
 
-Alternatively, deploy `target/SpringWebProject.war` to a Servlet 3.1-compatible container, such as standalone Tomcat 8.5.
+The standalone target is Tomcat 11 with Java 25 and `%LOCALAPPDATA%\Deferment\build\SpringWebProject.war` on Windows (`target/SpringWebProject.war` elsewhere). A disposable, test-configured WAR started on an isolated standalone Tomcat 11 instance against isolated MySQL 8.4 and passed selected browser flows. This did not validate the unchanged production configuration; do not deploy over an existing installation or its documents.
 
 The `Procfile` launches `HerokuMain`, which uses `$PORT` or port `8080` and serves the WAR unpacked during Maven packaging.
 
@@ -938,7 +984,11 @@ mvn clean package
 ```
 
 This performs the default build and excludes browser UI tests.
-Latest local validation: `mvn test` succeeded with 78 tests, 0 failures, 0 errors, and 0 skipped.
+The normal tests use HSQLDB; selected MySQL and browser validation was run separately against isolated servers and disposable application copies. Standalone browser checks included login, roles, synthetic PDF submission and download, lecturer decisions, and programme creation and deletion. These checks do not establish complete workflow coverage.
+
+The isolated MySQL setup script creates a fresh server data directory and a restricted test account. It refuses to reuse an existing data directory or credentials file. `-MySqlBase` selects the server installation, and `-PropertiesFile` selects a Git-ignored credentials file. It does not configure the normal Maven suite to use MySQL. Never point DBUnit or UI tests at an existing application database: they modify test data.
+
+On a fresh isolated MySQL 8.4.6 instance, Connector/J 9.7 connected and 11 transaction tests passed. The existing schema initially failed on the default MySQL 8.4 setting because `deferrals.Module_ID` references a non-unique prefix of the `modules` primary key. For the isolated test only, the schema-creation session used `SET SESSION restrict_fk_on_non_standard_key=OFF`. This is a deprecated MySQL compatibility feature, not a production migration solution; the data model and migration path require review. The repository schema and existing application database were not changed.
 
 ### DAO integration tests
 
@@ -1003,7 +1053,7 @@ Configuration diagnostics prove configuration and proxy structure. They do not p
 .\Check-Deferment-Configuration.ps1
 ```
 
-The checker runs `StaticConfigurationTest` and `WebApplicationContextDiagnosticTest` without starting Tomcat. `PASS` denotes a successful check, `FAIL` a required failure, and `WARNING` an item to review. The script exits nonzero when Maven or a required check fails. Maven writes build output under `target/`; the Root context needs local database configuration or `DATABASE_URL` to initialise. The semester repository has no transactional methods and is reported as a warning rather than a required transaction proxy.
+The checker runs `StaticConfigurationTest` and `WebApplicationContextDiagnosticTest` without starting Tomcat. `PASS` denotes a successful check, `FAIL` a required failure, and `WARNING` an item to review. The script exits nonzero when Maven or a required check fails. Maven writes build output to the local Windows build directory described above, or `target/` on other operating systems; the Root context needs local database configuration or `DATABASE_URL` to initialise. The semester repository has no transactional methods and is reported as a warning rather than a required transaction proxy.
 
 ### Selenium UI tests
 
@@ -1025,11 +1075,11 @@ The Selenium suite is not evidence that all transaction scenarios passed.
 
 ### GitHub Actions
 
-`.github/workflows/maven.yml` runs `mvn test` on pushes and pull requests using Java 8, uploads Surefire reports, and does not configure production SMTP or database credentials. The workflow is committed locally but has not been run on GitHub because no push/deployment was authorized.
+No GitHub Actions validation is claimed for this local migration.
 
 ### Logging
 
-Log4j settings are in `src/main/resources/log4j.properties` (INFO to stdout) and `src/test/resources/log4j.properties` (WARN to stderr, with known DBUnit warnings suppressed). CGLIB proxy warnings are routed to `cglib-proxy-warnings.log` in the application's working directory, or `target/cglib-proxy-warnings.log` during tests. JavaMail debug output is disabled. A diagnostic result establishes only the checks actually run; the retained pre-refactor image is not a current test result.
+Logback settings are in `src/main/resources/logback.xml` and `src/test/resources/logback-test.xml`. Mail debug output is disabled. A diagnostic result establishes only the checks actually run; the retained pre-refactor image is not a current test result.
 
 ---
 
@@ -1044,7 +1094,7 @@ Authentication and authorization are separate concerns:
 - Authentication verifies the username/password in `users`.
 - Authorisation assigns roles from `user_roles`.
 
-The JDBC user-details service reads authorities from `user_roles`. Successful login routes administrators, lecturers, and students to their corresponding dashboards. Legacy plaintext passwords are upgraded to BCrypt after a successful login; existing BCrypt credentials are checked with the Spring Security 3.2 password-encoder API.
+The JDBC user-details service reads authorities from `user_roles`. Successful login routes administrators, lecturers, and students to their corresponding dashboards. Legacy plaintext passwords are upgraded to BCrypt after a successful login; existing BCrypt credentials are checked with Spring Security's password encoder.
 
 The default chain requires `ROLE_ADMIN` for `/admin/**`, with explicit student-submission and document-download rules before that catch-all. A separate earlier chain allows lecturer/admin access to decision URLs; the controller/service enforce assigned-lecturer scope, and administrators may oversee decisions. Students can only submit as their own account and view/download their own deferrals. Lecturers see pending/processed applications assigned to their account.
 
@@ -1083,7 +1133,7 @@ The following are outside the current implementation scope:
 - Payment gateways
 - Automated payment collection
 
-The existing JSP, JSTL, Apache Tiles, Spring MVC, Spring JDBC, and embedded WAR architecture are preserved.
+The JSP, Jakarta Tags, Spring MVC, Spring JDBC, and embedded WAR architecture are retained; Apache Tiles has been replaced.
 
 ---
 
@@ -1098,8 +1148,9 @@ The existing JSP, JSTL, Apache Tiles, Spring MVC, Spring JDBC, and embedded WAR 
 - User provisioning and role assignment require a controlled database process.
 - The README and tests should not be used to claim complete MySQL concurrency verification.
 - Selenium/UI test dependencies require a running application and dedicated database.
-- Older Java/Spring/JDBC/Tomcat versions are in use.
-- The application may require Java 8 for compatibility.
+- Standalone Tomcat 11 startup was verified only with a disposable test-configured WAR; remaining browser workflows and production configuration are not yet verified.
+- Connector/J 9.7 release notes specify MySQL 8.0 and later, while the general download page describes broader compatibility; successful isolated tests do not resolve this discrepancy for MySQL 5.7.
+- Fresh MySQL 8.4 schema creation fails with its default foreign-key restriction; the tested legacy compatibility setting is deprecated.
 
 ---
 
@@ -1140,7 +1191,7 @@ Deferment/
 │   └── test/
 │       ├── java/com/defermentsystem/
 │       └── resources/              # Including the HSQLDB test schema
-└── target/                         # Maven build output
+└── target/                         # Maven build output on non-Windows systems; may contain old Windows builds
 ```
 
 ---

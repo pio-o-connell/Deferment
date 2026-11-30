@@ -11,6 +11,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 
@@ -18,6 +19,10 @@ public class MigratingDaoAuthenticationProvider extends DaoAuthenticationProvide
 
 	private BCryptPasswordEncoder bcryptPasswordEncoder;
 	private JdbcTemplate jdbcTemplate;
+
+	public MigratingDaoAuthenticationProvider(UserDetailsService userDetailsService) {
+		super(userDetailsService);
+	}
 
 	public void setBcryptPasswordEncoder(BCryptPasswordEncoder bcryptPasswordEncoder) {
 		this.bcryptPasswordEncoder = bcryptPasswordEncoder;

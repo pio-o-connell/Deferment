@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -25,6 +26,8 @@ import org.springframework.core.io.FileSystemResourceLoader;
 import org.springframework.jdbc.core.support.JdbcDaoSupport;
 import org.springframework.mock.web.MockServletConfig;
 import org.springframework.mock.web.MockServletContext;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
@@ -33,8 +36,11 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.context.support.XmlWebApplicationContext;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.DispatcherServlet;
+import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.servlet.view.BeanNameViewResolver;
+import org.springframework.web.servlet.view.JstlView;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -68,7 +74,7 @@ public class WebApplicationContextDiagnosticTest {
 			"dataSource", "transactionManager", "txTemplate", "mailSender", "mail" };
 
 	private static final String[] CHILD_MVC_INFRASTRUCTURE_BEANS = {
-			"validator", "tilesConfigurer", "tilesViewResolver", "multipartResolver" };
+			"validator", "viewResolver", "multipartResolver" };
 
 	@Test
 	public void reportActualWebApplicationContexts() {
@@ -153,6 +159,8 @@ public class WebApplicationContextDiagnosticTest {
 			initializationStage = "MVC handler mappings";
 			reportHandlerMappings(rootContext, childContext);
 			System.out.println("MVC handler mappings: PASS");
+			initializationStage = "JSP view mappings";
+			verifyJspViews(childContext, servletContext, webRoot);
 			System.out.println("RUNTIME CONTEXT DIAGNOSTIC: PASS");
 		} catch (Exception exception) {
 			System.err.println("FAILED while initializing or inspecting "
@@ -186,6 +194,34 @@ public class WebApplicationContextDiagnosticTest {
 		}
 	}
 
+	private void verifyJspViews(ConfigurableWebApplicationContext context,
+			MockServletContext servletContext, File webRoot) throws Exception {
+		BeanNameViewResolver resolver = context.getBean("viewResolver", BeanNameViewResolver.class);
+		int views = 0;
+		for (String name : context.getBeanFactory().getBeanDefinitionNames()) {
+			if (!"layoutView".equals(context.getBeanFactory().getBeanDefinition(name).getParentName())) {
+				continue;
+			}
+			View resolved = resolver.resolveViewName(name, Locale.ENGLISH);
+			assertTrue(name + " must resolve to a JSP view", resolved instanceof JstlView);
+			JstlView view = (JstlView) resolved;
+			assertEquals("/WEB-INF/jsp/templating/layout.jsp", view.getUrl());
+			String body = (String) view.getStaticAttributes().get("layoutBody");
+			assertNotNull(name + " must define a body", body);
+			assertTrue(name + " body must exist: " + body, new File(webRoot, body.substring(1)).isFile());
+			assertNotNull(name + " must define a title", view.getStaticAttributes().get("layoutTitle"));
+			MockHttpServletRequest request = new MockHttpServletRequest(servletContext);
+			MockHttpServletResponse response = new MockHttpServletResponse();
+			view.render(Collections.<String, Object>emptyMap(), request, response);
+			assertEquals(view.getUrl(), response.getForwardedUrl());
+			assertEquals(body, request.getAttribute("layoutBody"));
+			views++;
+		}
+		assertEquals("All concrete legacy Tiles definitions must be mapped", 45, views);
+		assertEquals(null, resolver.resolveViewName("nonexistent-view", Locale.ENGLISH));
+		System.out.println("JSP view mappings and layout forwarding: PASS");
+	}
+
 	private void reportContextSeparation(ConfigurableApplicationContext root,
 			ConfigurableApplicationContext child) {
 		System.out.println("\n========== CONTEXT SEPARATION ==========");
@@ -213,6 +249,9 @@ public class WebApplicationContextDiagnosticTest {
 	private Set<String> localPackageBeans(ConfigurableApplicationContext context, String prefix) {
 		Set<String> names = new TreeSet<String>();
 		for (String name : context.getBeanFactory().getBeanDefinitionNames()) {
+			if (context.getBeanFactory().getBeanDefinition(name).isAbstract()) {
+				continue;
+			}
 			Class<?> type = AopUtils.getTargetClass(getBean(context, name, context.getId()));
 			if (type.getName().startsWith(prefix)) {
 				names.add(name);
@@ -264,6 +303,9 @@ public class WebApplicationContextDiagnosticTest {
 		System.out.println("Local bean definition count: " + beanNames.length);
 		Arrays.sort(beanNames);
 		for (String beanName : beanNames) {
+			if (context.getBeanFactory().getBeanDefinition(beanName).isAbstract()) {
+				continue;
+			}
 			Object bean = getBean(context, beanName, contextName);
 			Class<?> targetClass = AopUtils.getTargetClass(bean);
 			boolean duplicate = otherContext.getBeanFactory()
@@ -325,6 +367,9 @@ public class WebApplicationContextDiagnosticTest {
 		Map<String, Set<String>> implementations =
 				new TreeMap<String, Set<String>>();
 		for (String beanName : context.getBeanFactory().getBeanDefinitionNames()) {
+			if (context.getBeanFactory().getBeanDefinition(beanName).isAbstract()) {
+				continue;
+			}
 			Object bean = getBean(context, beanName, contextName);
 			String className = AopUtils.getTargetClass(bean).getName();
 			if (className.startsWith("com.defermentsystem.")) {
@@ -454,7 +499,8 @@ public class WebApplicationContextDiagnosticTest {
 							TransactionInterceptor interceptor = (TransactionInterceptor) advisor.getAdvice();
 							Object manager = ReflectionTestUtils.invokeMethod(interceptor,
 									"determineTransactionManager",
-									annotations.getTransactionAttribute(method, AopUtils.getTargetClass(repository)));
+									annotations.getTransactionAttribute(method, AopUtils.getTargetClass(repository)),
+									AopUtils.getTargetClass(repository));
 							assertSame(beanName + " must use the Root transactionManager",
 									context.getBean("transactionManager"), manager);
 							advised = true;
@@ -581,8 +627,13 @@ public class WebApplicationContextDiagnosticTest {
 	}
 
 	private Set<String> localBeanNames(ConfigurableApplicationContext context) {
-		return new TreeSet<String>(Arrays.asList(
-				context.getBeanFactory().getBeanDefinitionNames()));
+		Set<String> names = new TreeSet<String>();
+		for (String name : context.getBeanFactory().getBeanDefinitionNames()) {
+			if (!context.getBeanFactory().getBeanDefinition(name).isAbstract()) {
+				names.add(name);
+			}
+		}
+		return names;
 	}
 
 	private List<Field> findDependencyFields(Class<?> type) {
@@ -642,6 +693,9 @@ public class WebApplicationContextDiagnosticTest {
 
 	private String findLocalBeanName(ConfigurableApplicationContext context, Object bean) {
 		for (String beanName : context.getBeanFactory().getBeanDefinitionNames()) {
+			if (context.getBeanFactory().getBeanDefinition(beanName).isAbstract()) {
+				continue;
+			}
 			if (context.getBeanFactory().getBean(beanName) == bean) {
 				return beanName;
 			}

@@ -146,6 +146,15 @@ public class DeferralTransactionTest {
 		DeferralDAO realDao = applicationContext.getBean("deferralJdbcDaoSupport", DeferralDAO.class);
 		int id = realDao.createDeferralGetId("R0004444", "L001", "KCMSD_Y5", "COMP8040");
 
+		setAuthentication("L002", "ROLE_LECTURER");
+		try {
+			service.decideDeferral(id, "L002", "Rejected");
+			fail("Expected unassigned lecturer rejection");
+		} catch (InvalidDeferralStateException expected) {
+			assertTrue(expected.getMessage().contains("not authorised"));
+		}
+		assertEquals("False", realDao.getDeferral(id).getApproval());
+		setAuthentication("L001", "ROLE_LECTURER");
 		service.decideDeferral(id, "L001", "True");
 
 		try {

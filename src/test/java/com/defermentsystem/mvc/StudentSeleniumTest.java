@@ -4,7 +4,7 @@ import static org.junit.Assert.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 import org.junit.After;
 import org.junit.Before;
@@ -47,7 +47,7 @@ public class StudentSeleniumTest {
 	  public void setUp() throws Exception {
 	    driver = HeadlessChromeDriver.create();
 	    baseUrl = "http://localhost:8080/";
-	    driver.manage().timeouts().implicitlyWait(10, TimeUnit.SECONDS);
+	    driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
 	   
 	  }
 	 

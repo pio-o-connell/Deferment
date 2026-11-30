@@ -6,7 +6,6 @@ import static org.junit.Assert.fail;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -63,7 +62,7 @@ public class LoginTest {
 	public void setUp() throws Exception {
 		driver = HeadlessChromeDriver.create();
 		baseUrl = "http://localhost:8080/";
-		driver.manage().timeouts().implicitlyWait(5, TimeUnit.SECONDS);
+		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
 	}
 
 	/**
