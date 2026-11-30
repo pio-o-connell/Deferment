@@ -120,7 +120,7 @@ All repository changes described here are local. No commit, push, or deployment 
 <details>
   <summary>Home and Download </summary>
 
-  <img src="assets/Images/320px-home-screen.jpg" alt="Deferment home screen" width="40%">
+  <img src="assets/images/320px-home-screen.jpg" alt="Deferment home screen" width="40%">
 
 
 </details>
