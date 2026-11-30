@@ -12,6 +12,10 @@ All repository changes described here are local. No commit, push, or deployment 
 
 - [Deferment System](#deferment-system)
   - [Contents](#contents)
+    - [Desktop](#desktop)
+      - [Guest Home and Download Option](#guest-home-and-download-option)
+    - [Mobile 320px](#mobile-320px)
+      - [Guest Home nd Download Option](#guest-home-nd-download-option)
   - [1. Project Overview](#1-project-overview)
     - [Migration and compatibility](#migration-and-compatibility)
   - [Quality Enhancement Programme](#quality-enhancement-programme)
@@ -84,6 +88,48 @@ All repository changes described here are local. No commit, push, or deployment 
 ---
 
 <img src="assets/images/Home-screen.jpg" alt="Deferment 2026 home screen" width="80%">
+
+
+### Desktop
+
+<details>
+  <summary><strong>View Desktop Screenshots</strong></summary>
+
+#### Guest Home and Download Option
+
+<details>
+  <summary>Home and Download</summary>
+
+  <img src="assets/images/Home-screen.jpg" alt="Deferment 2026 home screen" width="40%">
+
+
+</details>
+
+
+
+</details>
+
+
+### Mobile 320px
+
+<details>
+  <summary><strong>View Mobile 320px Screenshots</strong></summary>
+
+#### Guest Home nd Download Option
+
+<details>
+  <summary>Home and Download </summary>
+
+  <img src="assets/Images/320px-home-screen.jpg" alt="Deferment home screen" width="40%">
+
+
+</details>
+
+</details>
+
+
+
+
 
 ## 1. Project Overview
 
