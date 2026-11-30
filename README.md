@@ -83,6 +83,8 @@ All repository changes described here are local. No commit, push, or deployment 
 
 ---
 
+<img src="assets/images/Home-screen.jpg" alt="Deferment 2026 home screen" width="80%">
+
 ## 1. Project Overview
 
 The application provides:
