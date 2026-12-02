@@ -52,8 +52,9 @@ public class LecturerTest {
 	@Before
 	public void setUp() throws Exception {
 		driver = HeadlessChromeDriver.create();
-		baseUrl = "http://localhost:8080/";
-		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+		baseUrl = System.getProperty("deferment.ui.baseUrl", "http://localhost:8080/SpringWebProject")
+				.replaceAll("/+$", "");
+		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(3));
 
 	}
 
@@ -61,10 +62,8 @@ public class LecturerTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testCreateNewLecturerTestCase() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Lecturer")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/addNew");
 		driver.findElement(By.id("lectId")).clear();
 		driver.findElement(By.id("lectId")).sendKeys("L004");
 		driver.findElement(By.id("firstName")).clear();
@@ -98,14 +97,13 @@ public class LecturerTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testModifyLecturer() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("List All")).click();
-		driver.findElement(By.linkText("Lecturers")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/listall");
 		driver.findElement(By.linkText("Modify")).click();
 		driver.findElement(By.id("lastName")).clear();
 		driver.findElement(By.id("lastName")).sendKeys("Walsh");
 		driver.findElement(By.id("modify")).click();
+		new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/lastname/"));
 
 		Lecturer actualLecturer= lecturerDAO.getLecturer("L001");
 
@@ -125,13 +123,11 @@ public class LecturerTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testDeleteLecturer() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("List All")).click();
-		driver.findElement(By.linkText("Lecturers")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/listall");
 		driver.findElement(By.linkText("L001")).click();
 		driver.findElement(By.linkText("Delete lecturer")).click();
-		driver.findElement(By.linkText("Delete")).click();
+		driver.findElement(By.xpath("//div[@id='popupDialog']//button[normalize-space()='Delete']")).click();
 
 		//page loading not quick enough for execution,to slow down execution so changes come into effect 
 		try {
@@ -151,10 +147,8 @@ public class LecturerTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testCreateNewLecturerFailedTestCase()  {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Lecturer")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/addNew");
 		driver.findElement(By.id("lectId")).clear();
 		driver.findElement(By.id("lectId")).sendKeys("L");
 		driver.findElement(By.id("firstName")).clear();
@@ -176,13 +170,11 @@ public class LecturerTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void LecturerListAllSeleniumTest() throws InterruptedException{
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a")).click();
-		driver.findElement(By.xpath("//a[contains(text(),'Lecturers')]")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/listall");
 
-		assertEquals("Lecturers List", driver.getTitle());
-		assertEquals("List of Lecturers", driver.findElement(By.xpath("//div[@id='pageone']/div/h4")).getText());
+		assertEquals("Lecturers List | Deferment", driver.getTitle());
+		assertEquals("List of Lecturers", driver.findElement(By.cssSelector(".page-body h4")).getText());
 		Thread.sleep(1000);
 		int numLecDB = lecturerDAO.listLecturers().size();
 		int numLecOnScreen = driver.findElements(By.xpath("//table[@id='lecturerTable']/tbody/tr/td[1]/a")).size();
@@ -196,11 +188,8 @@ public class LecturerTest {
 
 		int numLecDBBefore = lecturerDAO.listLecturers().size();
 
-		driver.get(baseUrl + "SpringWebProject/");
-		driver.findElement(By.linkText("Menu Options")).click();
-		// Thread.sleep(1000);
-		driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div/h1/a")).click();
-		driver.findElement(By.xpath("//a[contains(text(),'Lecturer')]")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/addNew");
 		driver.findElement(By.id("lectId")).clear();
 		driver.findElement(By.id("lectId")).sendKeys("L001"); //same as an existing lecturer
 		driver.findElement(By.id("firstName")).clear();
@@ -217,7 +206,7 @@ public class LecturerTest {
 		assertEquals(numLecDBAfter, numLecDBBefore); //testing that no change in the DB
 
 		Thread.sleep(1000);
-		assertEquals("Lecturers List", driver.getTitle());
+		assertEquals("Lecturers List | Deferment", driver.getTitle());
 		assertEquals("Creation of new lecturer failed.", 
 				driver.findElement(By.xpath("//div[contains(@class, 'message')]/h4")).getText());
 	}
@@ -229,10 +218,8 @@ public class LecturerTest {
 
 		int numLecDBBefore = lecturerDAO.listLecturers().size();
 
-		driver.get(baseUrl + "SpringWebProject/");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div/h1/a")).click();
-		driver.findElement(By.xpath("//a[contains(text(),'Lecturer')]")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/addNew");
 		driver.findElement(By.id("lectId")).clear();
 		driver.findElement(By.id("lectId")).sendKeys("L010");
 		driver.findElement(By.id("firstName")).clear();
@@ -246,7 +233,7 @@ public class LecturerTest {
 		int numLecDBAfter = lecturerDAO.listLecturers().size();
 		assertEquals(numLecDBAfter, numLecDBBefore); //testing that no change in the DB
 		Thread.sleep(1000);
-		assertEquals("Add New Lecturer", driver.getTitle());
+		assertEquals("Add New Lecturer | Deferment", driver.getTitle());
 
 	}
 
@@ -258,17 +245,15 @@ public class LecturerTest {
 
 		String id = "L001"; //the lecturer id to search for
 
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div[3]/h1/a")).click();
-		driver.findElement(By.xpath("(//a[contains(text(),'Lecturer')])[3]")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/advancedlist");
 		Thread.sleep(1000);
 		new Select(driver.findElement(By.id("lectId"))).selectByVisibleText(id);
 		Thread.sleep(1000);
 		driver.findElement(By.xpath("//input[@value='Search']")).click();
 		Thread.sleep(1000);
-		assertEquals("Display Lecturer", driver.getTitle());
-		assertEquals("Lecturer "+id, driver.findElement(By.cssSelector("h4")).getText());
+		assertEquals("Display Lecturer | Deferment", driver.getTitle());
+		assertEquals("Lecturer "+id, driver.findElement(By.cssSelector(".page-body h4")).getText());
 		assertEquals(id, driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td/h3")).getText());
 		Thread.sleep(1000);
 		// testing that the  details displayed match what is in the DB
@@ -276,7 +261,7 @@ public class LecturerTest {
 		assertEquals(lecturerDAO.getLecturer(id).getLastName(), driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td[3]/h3")).getText());
 		Thread.sleep(1000);
 		assertEquals(lecturerDAO.getLecturer(id).getEmail(), driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td[4]/h3")).getText());
-		assertEquals("Delete lecturer", driver.findElement(By.xpath("//div[2]/div/a[2]")).getText());
+		assertEquals("Delete lecturer", driver.findElement(By.linkText("Delete lecturer")).getText());
 
 
 	}
@@ -289,21 +274,19 @@ public class LecturerTest {
 		int numLecDBBefore = lecturerDAO.listLecturers().size();
 		String idDelete = "L001";
 
-		driver.get(baseUrl + "SpringWebProject/");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a")).click();
-		driver.findElement(By.xpath("//a[contains(text(),'Lecturers')]")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/lecturer/listall");
 		Thread.sleep(1000);
 		driver.findElement(By.xpath("//a[contains(text(),'"+ idDelete+"')]")).click();
 		Thread.sleep(1000);
-		assertEquals("Display Lecturer", driver.getTitle());
-		assertEquals("Lecturer "+ idDelete, driver.findElement(By.cssSelector("h4")).getText());
+		assertEquals("Display Lecturer | Deferment", driver.getTitle());
+		assertEquals("Lecturer "+ idDelete, driver.findElement(By.cssSelector(".page-body h4")).getText());
 		Thread.sleep(1000);
-		driver.findElement(By.xpath("//div[@id='pageone']/a[2]")).click();
-		driver.findElement(By.xpath("//div[@id='popupDialog']/div/a")).click();
+		driver.findElement(By.linkText("Delete lecturer")).click();
+		driver.findElement(By.xpath("//div[@id='popupDialog']//a[normalize-space()='Cancel']")).click();
 		Thread.sleep(1000);
-		assertEquals("Display Lecturer", driver.getTitle());
-		assertEquals("Lecturer "+ idDelete, driver.findElement(By.cssSelector("h4")).getText());
+		assertEquals("Display Lecturer | Deferment", driver.getTitle());
+		assertEquals("Lecturer "+ idDelete, driver.findElement(By.cssSelector(".page-body h4")).getText());
 		Thread.sleep(1000);
 
 		int numLecDBAfter = lecturerDAO.listLecturers().size();

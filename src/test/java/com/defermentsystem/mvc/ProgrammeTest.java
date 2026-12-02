@@ -51,8 +51,9 @@ public class ProgrammeTest {
 	@Before
 	public void setUp() throws Exception {
 		driver = HeadlessChromeDriver.create();
-		baseUrl = "http://localhost:8080/";
-		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
+		baseUrl = System.getProperty("deferment.ui.baseUrl", "http://localhost:8080/SpringWebProject")
+				.replaceAll("/+$", "");
+		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(3));
 
 	}
 
@@ -61,10 +62,8 @@ public class ProgrammeTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testCreateNewProgrammeTestCase() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Programme")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/programme/addNew");
 		driver.findElement(By.id("programmeId")).clear();
 		driver.findElement(By.id("programmeId")).sendKeys("KCLDC_Y6");
 
@@ -77,14 +76,14 @@ public class ProgrammeTest {
 		driver.findElement(By.id("numYears")).sendKeys("4");
 		driver.findElement(By.id("progYear")).clear();
 		driver.findElement(By.id("progYear")).sendKeys("4");
-		driver.findElement(By.cssSelector("input[type=\"submit\"]")).click();
+		driver.findElement(By.cssSelector("form[action=\"addProg\"] input[type=\"submit\"]")).click();
 
 		//instructing Selenium to wait for following page to load by searching for element on next page
 		WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
 		WebElement element = wait.until(ExpectedConditions.elementToBeClickable(By.id("myTable")));
 
-		assertEquals("Programme List",driver.getTitle());
-		assertEquals("Programme KCLDC_Y6 has been added",driver.findElement(By.xpath("/html/body/div[4]/div[2]/div/h4")).getText());
+		assertEquals("Programme List | Deferment",driver.getTitle());
+		assertEquals("Programme KCLDC_Y6 has been added",driver.findElement(By.cssSelector(".page-body h4")).getText());
 
 		List<Programme> programmes=programmeDAO.listProgrammes();
 		assertEquals(6,programmes.size());
@@ -102,11 +101,9 @@ public class ProgrammeTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testDeleteProgrammeTestCase() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("List All")).click();
-		driver.findElement(By.linkText("Programmes")).click();
-		driver.findElement(By.linkText("Delete")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/programme/listall");
+		driver.findElement(By.xpath("//button[normalize-space()=\"Delete\"]")).click();
 
 		//page loading not quick enough for execution,to slow down execution so changes come into effect 
 		try {
@@ -125,10 +122,8 @@ public class ProgrammeTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testModifyProgrammeTestCase() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("List All")).click();
-		driver.findElement(By.linkText("Programmes")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/programme/listall");
 		driver.findElement(By.linkText("Modify")).click();
 
 		new Select(driver.findElement(By.id("coordinatorId"))).selectByVisibleText("L001");
@@ -142,7 +137,7 @@ public class ProgrammeTest {
 		}
 
 		List<Programme> programmesAfterModify=programmeDAO.listProgrammes();
-		assertEquals( 1,programmesAfterModify.size());
+		assertEquals( 2,programmesAfterModify.size());
 		assertEquals( "L001",programmesAfterModify.get(0).getCoordinatorId());
 	}
 
@@ -150,10 +145,8 @@ public class ProgrammeTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testCreateNewProgrammeFailedTestCase()  {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Programme")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/programme/addNew");
 		driver.findElement(By.id("programmeId")).clear();
 		driver.findElement(By.id("programmeId")).sendKeys("KCMSD_Y5_Y1");
 
@@ -169,7 +162,7 @@ public class ProgrammeTest {
 
 
 		try {
-			driver.findElement(By.cssSelector("input[type=\"submit\"]")).click();
+			driver.findElement(By.cssSelector("form[action=\"addProg\"] input[type=\"submit\"]")).click();
 		} catch (DuplicateKeyException e) {
 			//e.printStackTrace();
 		}

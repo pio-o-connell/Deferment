@@ -4,13 +4,15 @@
 <html>
 <head>
 <script type="text/javascript">
-$(function() {
-$("#search").click(function(){		
-	var studentId = $("#studentId").val();	
-	var url="/admin/module/advancedlist/studentId/"+studentId;
-	location.href="<%=request.getContextPath()%>" + url;
-		});
+document.addEventListener("DOMContentLoaded", function() {
+	var button = document.getElementById("search");
+	if (!button) { return; }
+	button.addEventListener("click", function() {
+		var studentId = document.getElementById("studentId").value;
+		var url = "/admin/module/advancedlist/studentId/" + studentId;
+		location.href = "<%= request.getContextPath() %>" + url;
 	});
+});
 </script>
 </head>
 <body>

@@ -1109,17 +1109,33 @@ The checker runs `StaticConfigurationTest` and `WebApplicationContextDiagnosticT
 mvn -Pui-tests clean package
 ```
 
-Selenium tests require:
+The `ui-tests` profile runs the six existing Selenium classes through a suite that starts the application and database for the duration of the browser tests. It uses the embedded Tomcat dependencies and the HSQLDB test dependency already in the project; it does not require an externally deployed Tomcat or a running MySQL server.
 
-- A running application at the URL expected by the tests, `http://localhost:8080/SpringWebProject/`
-- A dedicated MySQL test database configured through `prop.properties`: DBUnit setup modifies its data
-- Chrome; the shared helper uses Selenium Manager for a matching driver
+The suite creates an isolated in-memory database from `src/test/resources/test-schema.sql`, starts the web application in embedded Tomcat at `http://localhost:8080/SpringWebProject`, and shuts both down after the suite. DBUnit `CLEAN_INSERT` therefore targets only the test database, not the normal application database. The suite fails explicitly if the configured loopback port is already in use or the application does not become ready.
 
-The browser test classes are `DeferralTest`, `LecturerTest`, `LoginTest`, `ModuleTest`, `ProgrammeTest`, and `StudentSeleniumTest`; the shared helper runs Chrome headlessly.
+Requirements are Java 25, Maven 3.9.12, and Google Chrome or Chromium. Selenium Manager obtains a compatible ChromeDriver; no manually downloaded driver is required.
 
-The UI tests are excluded from the default Maven build. The shared `HeadlessChromeDriverTest` is a browser setup smoke test and runs in the default build. Existing UI tests have known issues including click interception, jQuery Mobile selects, and validation-message checks.
+The base URL and browser mode can be overridden:
 
-The Selenium suite is not evidence that all transaction scenarios passed.
+```powershell
+mvn -Pui-tests clean package `
+  -Ddeferment.ui.baseUrl=http://localhost:8080/SpringWebProject `
+  -Dselenium.headless=true
+```
+
+The base URL must use a loopback HTTP address because the suite starts a local server. Set `-Dselenium.headless=false` to show the browser during debugging; headless mode defaults to `true`.
+
+The six original Selenium classes and all 32 existing test methods are retained. The autonomous harness starts their prerequisites; it does not itself repair selectors or assertions. The restored tests do not currently capture screenshots automatically.
+
+The six browser classes are excluded from the default Maven build. `HeadlessChromeDriverTest` remains in the normal build.
+
+Execution status:
+
+- The default Maven test suite previously passed 82 tests.
+- The autonomous UI suite (`mvn -Pui-tests test-compile surefire:test@autonomous-ui-tests`) ran all 32 Selenium tests locally: 32 run, 0 failures, 0 errors, 0 skipped, exit code 0, about 140 s.
+- To reach this, the tests' navigation and selectors were updated for the redesigned UI (no "Menu Options" menu). Assertions changed: Programme title and modify-list size, the ` | Deferment` title suffix in Lecturer and Student tests, and the Deferral row count (now previous count + 1). The deferral "Download Deferral Form" click was removed and the student ID field is now prefilled and read-only.
+- Seven JSPs that depended on jQuery were rewritten in plain JavaScript, and `DeferralJdbcDaoSupport` now requests generated keys on the module-deferral insert, which fixed an HSQLDB failure.
+- This validates the embedded Tomcat + HSQLDB setup only, not MySQL or a standalone Tomcat deployment. The run was local; no GitHub Actions result exists.
 
 ### GitHub Actions
 

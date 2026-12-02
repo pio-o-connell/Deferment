@@ -286,7 +286,7 @@ public class ProgrammeController {
 
 		programmeService.updateProgrammeCoordinator( coordinatorId,programmeId);
 		model.addAttribute("message", "Programme " + programmeId+ " now has coordinator "+ coordinatorId);
-		List<Programme> progList =programmeService.deleteProgramme(programmeId);
+		List<Programme> progList = programmeService.listProgrammes();
 		model.addAttribute("programmes", progList);
 
 		return "displayProgrammes";//passing logical view name and model

@@ -9,13 +9,15 @@
 <html>
 <head>
 <script type="text/javascript">
-$(function() {
-$("#modify").click(function(){		
-	var coordinatorId = $("#coordinatorId").val();	 
-	var programmeId=$("#programmeId").val(); 
-	var url="/admin/programme/modify/programmeId/"+programmeId+"/coordinatorId/"+coordinatorId;
-	location.href="<%= request.getContextPath() %>"+url;
-});
+document.addEventListener("DOMContentLoaded", function() {
+	var button = document.getElementById("modify");
+	if (!button) { return; }
+	button.addEventListener("click", function() {
+		var coordinatorId = document.getElementById("coordinatorId").value;
+		var programmeId = document.getElementById("programmeId").value;
+		var url = "/admin/programme/modify/programmeId/" + programmeId + "/coordinatorId/" + coordinatorId;
+		location.href = "<%= request.getContextPath() %>" + url;
+	});
 });
 </script>
 </head>

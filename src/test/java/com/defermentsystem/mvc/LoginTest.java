@@ -61,7 +61,8 @@ public class LoginTest {
 	@Before
 	public void setUp() throws Exception {
 		driver = HeadlessChromeDriver.create();
-		baseUrl = "http://localhost:8080/";
+		baseUrl = System.getProperty("deferment.ui.baseUrl", "http://localhost:8080/SpringWebProject")
+				.replaceAll("/+$", "");
 		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
 	}
 
@@ -73,28 +74,17 @@ public class LoginTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testLogin() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Programme")).click();
+		driver.get(baseUrl + "/login");
 		driver.findElement(By.name("j_username")).clear();
-		driver.findElement(By.name("j_username")).sendKeys("L001");
+		driver.findElement(By.name("j_username")).sendKeys("ADMIN");
 		driver.findElement(By.name("j_password")).clear();
 		driver.findElement(By.name("j_password")).sendKeys("123456");
 		driver.findElement(By.name("submit")).click();
 
-		//page loading not quick enough for execution,to slow down execution so changes come into effect 
-		try {
-			WebDriverWait wait1 = new WebDriverWait(driver, Duration.ofSeconds(5));
-			WebElement elementa = wait1.until(ExpectedConditions.visibilityOfElementLocated(By.linkText("Menu Options")));
-		} catch (Exception e) {
-			//e.printStackTrace();
-		}
-
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Programme")).click();
-
+		new WebDriverWait(driver, Duration.ofSeconds(10))
+				.until(ExpectedConditions.visibilityOfElementLocated(By.linkText("Programmes")));
+		driver.findElement(By.linkText("Programmes")).click();
+		driver.get(baseUrl + "/admin/programme/addNew");
 		driver.findElement(By.id("programmeId")).sendKeys("KCLDC_Y6");
 
 		WebElement programmeId= driver.findElement(By.id("programmeId"));
@@ -106,7 +96,7 @@ public class LoginTest {
 		driver.findElement(By.id("numYears")).sendKeys("4");
 		driver.findElement(By.id("progYear")).clear();
 		driver.findElement(By.id("progYear")).sendKeys("4");
-		driver.findElement(By.xpath("/html/body/div[4]/div[2]/div/form/div/div/div[5]/div[2]/input")).click();
+		driver.findElement(By.cssSelector("form[action=\"addProg\"] input[type=\"submit\"]")).click();
 
 		//instructing Selenium to wait for following page to load by searching for element on next page
 		WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));

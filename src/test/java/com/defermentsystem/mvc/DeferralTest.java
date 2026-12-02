@@ -50,8 +50,8 @@ public class DeferralTest {
   	@Before
 	  public void setUp() throws Exception {
 	    driver = HeadlessChromeDriver.create();
-	    baseUrl = "http://localhost:8080/";
-	    driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+	    baseUrl = System.getProperty("deferment.ui.baseUrl", "http://localhost:8080/SpringWebProject").replaceAll("/+$", "");
+	    driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(3));
 	  }
 	
 	 
@@ -59,14 +59,10 @@ public class DeferralTest {
 	  @DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	  public void testCreateDeferral() throws Exception {
 		
-	    driver.get(baseUrl + "/SpringWebProject/home");
-	    driver.findElement(By.linkText("Download Deferral Form")).click();
-	    
-	    driver.findElement(By.linkText("Menu Options")).click();
-	    driver.findElement(By.partialLinkText("Apply for")).click();
-	    driver.findElement(By.linkText("Deferral by Module")).click();
-	    driver.findElement(By.id("studentId")).clear();
-	    driver.findElement(By.id("studentId")).sendKeys("R0004444");
+	    UiLogin.loginAs(driver, baseUrl, "R0004444");
+	    int rowsBefore = deferralDAO.countRows();
+	    driver.get(baseUrl + "/admin/deferral/addModuleDeferralPage1");
+	    assertEquals("R0004444", driver.findElement(By.id("studentId")).getAttribute("value"));
 	    driver.findElement(By.cssSelector("input[type=\"submit\"]")).click();
 
 	    WebElement elem = driver.findElement(By.cssSelector("input[type='file']"));
@@ -76,15 +72,14 @@ public class DeferralTest {
 	    new Select(driver.findElement(By.id("programmeId"))).selectByVisibleText("24248");
 	    
 	    //getting Selenium to properly click on the "Save" button.Neither sendKeys() or type() was working
-	    WebElement element = driver.findElement(By.xpath("/html/body/div[4]/div[2]/div/form/div/div[4]/div[2]/input"));
-	    ((JavascriptExecutor)driver).executeScript("arguments[0].click();", element); 
+	    driver.findElement(By.xpath("//input[@value='Save']")).click(); 
 	      
 	    //instructing Selenium to wait for following page to load by searching for element on next page
 	    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
 	    WebElement element2 = wait.until(ExpectedConditions.elementToBeClickable(By.id("myTable")));
 	   
 	    int rowCount = deferralDAO.countRows();
-		assertEquals(3, rowCount);
+		assertEquals(rowsBefore + 1, rowCount);
 
 		// Confirm correct Module Codes;
 		List<Deferral> studentDeferrals = deferralDAO.listDeferralsByStudent("R0004444");
@@ -97,13 +92,10 @@ public class DeferralTest {
   	@Test
 	  @DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	  public void testCreateDeferralProg() throws Exception {
-	    driver.get(baseUrl + "/SpringWebProject/home");
-	    driver.findElement(By.linkText("Download Deferral Form")).click();
-	    driver.findElement(By.linkText("Menu Options")).click();
-	    driver.findElement(By.partialLinkText("Apply for")).click();
-	    driver.findElement(By.linkText("Deferral by Programme")).click();
-	    driver.findElement(By.id("studentId")).clear();
-	    driver.findElement(By.id("studentId")).sendKeys("R0004444");
+	    UiLogin.loginAs(driver, baseUrl, "R0004444");
+	    int rowsBefore = deferralDAO.countRows();
+	    driver.get(baseUrl + "/admin/deferral/addProgrammeDeferralPage1");
+	    assertEquals("R0004444", driver.findElement(By.id("studentId")).getAttribute("value"));
 	    driver.findElement(By.cssSelector("input[type=\"submit\"]")).click();
 	    
 	    WebElement elem = driver.findElement(By.cssSelector("input[type='file']"));
@@ -111,14 +103,13 @@ public class DeferralTest {
 	    
 	    new Select(driver.findElement(By.id("programmeId"))).selectByVisibleText("KCMSD_Y5");
 	    
-	    WebElement element = driver.findElement(By.xpath("/html/body/div[4]/div[2]/div/form/div/div[3]/div[2]/input"));
-	    ((JavascriptExecutor)driver).executeScript("arguments[0].click();", element); 
+	    driver.findElement(By.xpath("//input[@value='Save']")).click();
 	    
 	    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
 	    WebElement element2 = wait.until(ExpectedConditions.elementToBeClickable(By.id("myTable")));
 	    
 	    int rowCount = deferralDAO.countRows();
-		assertEquals(3, rowCount);
+		assertEquals(rowsBefore + 1, rowCount);
 	  }
 	  
 	

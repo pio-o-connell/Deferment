@@ -4,15 +4,17 @@
 <html>
 <head>
 <script type="text/javascript">
-$(function() {
-$("#modify").click(function(){ 
-	var name=$("#name").val(); 
-	var moduleId = $("#moduleId").val();  
-	var crnNumber= $("#crnNumber").val(); 
-	var url="/admin/module/modify/id/"+moduleId+"/crn/"+crnNumber+"/name/"+name;
-	location.href="<%=request.getContextPath()%>" + url;
-				});
+document.addEventListener("DOMContentLoaded", function() {
+	var button = document.getElementById("modify");
+	if (!button) { return; }
+	button.addEventListener("click", function() {
+		var name = document.getElementById("name").value;
+		var moduleId = document.getElementById("moduleId").value;
+		var crnNumber = document.getElementById("crnNumber").value;
+		var url = "/admin/module/modify/id/" + moduleId + "/crn/" + crnNumber + "/name/" + name;
+		location.href = "<%= request.getContextPath() %>" + url;
 	});
+});
 </script>
 </head>
 <body>

@@ -4,14 +4,16 @@
 <html>
 <head>
 <script type="text/javascript">
-$(function() {
-$("#modify").click(function(){		
-	var lastName = $("#lastName").val();
-	var lectId=$("#lectId").val();	
-	var url="/admin/lecturer/modify/id/"+lectId+"/lastname/"+lastName;
-	location.href="<%=request.getContextPath()%>" + url;
-				});
+document.addEventListener("DOMContentLoaded", function() {
+	var button = document.getElementById("modify");
+	if (!button) { return; }
+	button.addEventListener("click", function() {
+		var lastName = document.getElementById("lastName").value;
+		var lectId = document.getElementById("lectId").value;
+		var url = "/admin/lecturer/modify/id/" + lectId + "/lastname/" + lastName;
+		location.href = "<%= request.getContextPath() %>" + url;
 	});
+});
 </script>
 </head>
 

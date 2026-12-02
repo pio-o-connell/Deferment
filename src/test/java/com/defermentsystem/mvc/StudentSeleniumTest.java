@@ -12,7 +12,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestExecutionListeners;
@@ -46,22 +48,33 @@ public class StudentSeleniumTest {
 	 @Before
 	  public void setUp() throws Exception {
 	    driver = HeadlessChromeDriver.create();
-	    baseUrl = "http://localhost:8080/";
-	    driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+	    baseUrl = System.getProperty("deferment.ui.baseUrl", "http://localhost:8080/SpringWebProject").replaceAll("/+$", "");
+	    driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(3));
 	   
 	  }
+
+	 private void loginAndOpenStudentList() {
+		 UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		 driver.get(baseUrl + "/admin/student/listall");
+	 }
+
+	 private void loginAndOpenAddStudent() {
+		 UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		 driver.get(baseUrl + "/admin/student/addNew");
+	 }
+
+	 private void clickDeleteStudentLink() {
+		 driver.findElement(By.linkText("Delete student")).click();
+	 }
 	 
 	 
 	 @Test
 	 @DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	 public void StudentListAllSeleniumTest() throws InterruptedException{
-		 driver.get(baseUrl + "/SpringWebProject/home");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div[2]/div[2]/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Students')]")).click();
+		 loginAndOpenStudentList();
 		 Thread.sleep(1000);
-		 assertEquals("Students List", driver.getTitle());
-		 assertEquals("List of Students", driver.findElement(By.xpath("//div[@id='pageone']/div/h4")).getText());
+		 assertEquals("Students List | Deferment", driver.getTitle());
+		 assertEquals("List of Students", driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 Thread.sleep(1000);
 		 int numStudentsDB = studentDAO.listStudents().size();
 		 int numStudentsOnScreen = driver.findElements(By.xpath("//table[@id='studentTable']/tbody/tr/td[1]/a")).size();
@@ -76,11 +89,7 @@ public class StudentSeleniumTest {
 		 
 		 int numStudentsDBBefore = studentDAO.listStudents().size();
 		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		// Thread.sleep(1000);
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Student')]")).click();
+		 loginAndOpenAddStudent();
 		 driver.findElement(By.id("studentId")).clear();
 		 driver.findElement(By.id("studentId")).sendKeys("R12345");
 		 driver.findElement(By.id("firstName")).clear();
@@ -100,7 +109,7 @@ public class StudentSeleniumTest {
 		 assertEquals("Brown", studentDAO.getStudent("R12345").getLastName());
 		 assertEquals("johnb@cit.ie", studentDAO.getStudent("R12345").getEmail());
 		 
-		 assertEquals("Students List", driver.getTitle());
+		 assertEquals("Students List | Deferment", driver.getTitle());
 		 assertEquals("Student R12345 has been added", 
 				 driver.findElement(By.xpath("//div[contains(@class, 'message')]/h4")).getText());
 		 Thread.sleep(1000);
@@ -118,11 +127,8 @@ public class StudentSeleniumTest {
 		 
 		 int numStudentsDBBefore = studentDAO.listStudents().size();
 		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
+		 loginAndOpenAddStudent();
 		 Thread.sleep(1000);
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Student')]")).click();
 		 driver.findElement(By.id("studentId")).clear();
 		 driver.findElement(By.id("studentId")).sendKeys("R0004444"); //same as an existing student
 		 driver.findElement(By.id("firstName")).clear();
@@ -139,7 +145,7 @@ public class StudentSeleniumTest {
 		 assertEquals(numStudentsDBAfter, numStudentsDBBefore); //testing that no change in the DB
 		 
 		 Thread.sleep(1000);
-		 assertEquals("Students List", driver.getTitle());
+		 assertEquals("Students List | Deferment", driver.getTitle());
 		 assertEquals("Creation of new student failed.", 
 				 driver.findElement(By.xpath("//div[contains(@class, 'message')]/h4")).getText());
 	 }
@@ -151,10 +157,7 @@ public class StudentSeleniumTest {
 		 
 		 int numStudentsDBBefore = studentDAO.listStudents().size();
 		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Student')]")).click();
+		 loginAndOpenAddStudent();
 		 driver.findElement(By.id("studentId")).clear();
 		 driver.findElement(By.id("studentId")).sendKeys("R12345");
 		 driver.findElement(By.id("firstName")).clear();
@@ -168,7 +171,7 @@ public class StudentSeleniumTest {
 		 int numStudentsDBAfter = studentDAO.listStudents().size();
 		 assertEquals(numStudentsDBAfter, numStudentsDBBefore); //testing that no change in the DB
 		 Thread.sleep(1000);
-		 assertEquals("Add New Student", driver.getTitle());
+		 assertEquals("Add New Student | Deferment", driver.getTitle());
 		 assertEquals("First name must be not less than two and not more than 30 characters", driver.findElement(By.id("firstName.errors")).getText());
 		 assertEquals("Last name must be not less than two and not more than 30 characters", driver.findElement(By.id("lastName.errors")).getText());
 
@@ -181,10 +184,7 @@ public class StudentSeleniumTest {
 		 
 		 int numStudentsDBBefore = studentDAO.listStudents().size();
 		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Student')]")).click();
+		 loginAndOpenAddStudent();
 		 driver.findElement(By.id("studentId")).clear();
 		 driver.findElement(By.id("studentId")).sendKeys("R12345");
 		 driver.findElement(By.id("firstName")).clear();
@@ -198,7 +198,7 @@ public class StudentSeleniumTest {
 		 int numStudentsDBAfter = studentDAO.listStudents().size();
 		 assertEquals(numStudentsDBAfter, numStudentsDBBefore); //testing that no change in the DB
 		 Thread.sleep(1000);
-		 assertEquals("Add New Student", driver.getTitle());
+		 assertEquals("Add New Student | Deferment", driver.getTitle());
 		 
 	 }
 	 
@@ -208,17 +208,15 @@ public class StudentSeleniumTest {
 	 public void SearchStudentByIdSeleniumTest() throws InterruptedException{
 		 deferralDAO.createModuleDeferral("R0020934", "COMP8038", 23317);//creating some deferrals in the database
 		 deferralDAO.createModuleDeferral("R0020934", "COMP8016", 22780);
-		 driver.get(baseUrl + "/SpringWebProject/home");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div[3]/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Student By Id')]")).click();
+		 UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		 driver.get(baseUrl + "/admin/student/advancedlist");
 		 Thread.sleep(1000);
 		 new Select(driver.findElement(By.id("studentId"))).selectByVisibleText("R0020934");
 		 Thread.sleep(1000);
 		 driver.findElement(By.xpath("//input[@value='Search']")).click();
 		 Thread.sleep(1000);
-		 assertEquals("Display Student", driver.getTitle());
-		 assertEquals("Student R0020934", driver.findElement(By.cssSelector("h4")).getText());
+		 assertEquals("Display Student | Deferment", driver.getTitle());
+		 assertEquals("Student R0020934", driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 assertEquals("R0020934", driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td/h3")).getText());
 		 Thread.sleep(1000);
 		 assertEquals("Jean", driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td[2]/h3")).getText());
@@ -226,15 +224,15 @@ public class StudentSeleniumTest {
 		 assertEquals("KCLDC_Y4", driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td[4]/a")).getText());
 		 Thread.sleep(1000);
 		 assertEquals("jeanmaguire6@myCIT.ie", driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td[5]/h3")).getText());
-		 assertEquals("Modules:", driver.findElement(By.xpath("//div[@id='pageone']/p")).getText());
+		 assertEquals("Modules:", driver.findElement(By.xpath("//p[normalize-space()='Modules:']")).getText());
 		 assertEquals("COMP8016", driver.findElement(By.xpath("//table[@id='moduleTable']/tbody/tr/td/a")).getText());
 		 assertEquals("COMP8038", driver.findElement(By.xpath("//table[@id='moduleTable']/tbody/tr[2]/td/a")).getText());
-		 assertEquals("Deferrals:", driver.findElement(By.xpath("//div[@id='pageone']/p[2]")).getText());
+		 assertEquals("Deferrals:", driver.findElement(By.xpath("//p[normalize-space()='Deferrals:']")).getText());
 		 Thread.sleep(1000);
 		 assertEquals("COMP8038", driver.findElement(By.xpath("//table[@id='deferralTable']/tbody/tr/td[2]/a")).getText());
 		 assertEquals("COMP8016", driver.findElement(By.xpath("//table[@id='deferralTable']/tbody/tr[2]/td[2]/a")).getText());
-		 assertEquals("View this student's deferrals", driver.findElement(By.xpath("//div[4]/div[2]/div/div/a")).getText());
-		 assertEquals("Delete student", driver.findElement(By.xpath("//div[2]/div/a[2]")).getText());
+		 assertEquals("View this student's deferrals", driver.findElement(By.linkText("View this student's deferrals")).getText());
+		 assertEquals("Delete student", driver.findElement(By.linkText("Delete student")).getText());
 
 
 
@@ -248,21 +246,18 @@ public class StudentSeleniumTest {
 		 int numStudentsDBBefore = studentDAO.listStudents().size();
 		 String idDelete = "R0004444";
 	 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Students')]")).click();
+		 loginAndOpenStudentList();
 		 Thread.sleep(1000);
 		 driver.findElement(By.xpath("//a[contains(text(),'"+ idDelete+"')]")).click();
 		 Thread.sleep(1000);
-		 assertEquals("Display Student", driver.getTitle());
-		 assertEquals("Student "+ idDelete, driver.findElement(By.cssSelector("h4")).getText());
+		 assertEquals("Display Student | Deferment", driver.getTitle());
+		 assertEquals("Student "+ idDelete, driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 Thread.sleep(1000);
-		 driver.findElement(By.xpath("//div[@id='pageone']/a[2]")).click();
-		 driver.findElement(By.xpath("//div[@id='popupDialog']/div/a[2]")).click();
+		 clickDeleteStudentLink();
+		 driver.findElement(By.xpath("//div[@id='popupDialog']//button[normalize-space()='Delete']")).click();
 		 Thread.sleep(1000);
-		 assertEquals("Students List", driver.getTitle());
-		 assertEquals("Student "+ idDelete+" has been deleted", driver.findElement(By.xpath("//div[@id='pageone']/div/h4")).getText());
+		 assertEquals("Students List | Deferment", driver.getTitle());
+		 assertEquals("Student "+ idDelete+" has been deleted", driver.findElement(By.cssSelector(".page-body h4")).getText());
 
 		 int numStudentsDBAfter = studentDAO.listStudents().size();
 		 assertEquals(numStudentsDBAfter, numStudentsDBBefore-1); //testing that DB has one less student
@@ -285,21 +280,18 @@ public class StudentSeleniumTest {
 		 int numStudentsDBBefore = studentDAO.listStudents().size();
 		 String idDelete = "R0004444";
 	 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a")).click();
-		 driver.findElement(By.xpath("//a[contains(text(),'Students')]")).click();
+		 loginAndOpenStudentList();
 		 Thread.sleep(1000);
 		 driver.findElement(By.xpath("//a[contains(text(),'"+ idDelete+"')]")).click();
 		 Thread.sleep(1000);
-		 assertEquals("Display Student", driver.getTitle());
-		 assertEquals("Student "+ idDelete, driver.findElement(By.cssSelector("h4")).getText());
+		 assertEquals("Display Student | Deferment", driver.getTitle());
+		 assertEquals("Student "+ idDelete, driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 Thread.sleep(1000);
-		 driver.findElement(By.xpath("//div[@id='pageone']/a[2]")).click();
-		 driver.findElement(By.xpath("//div[@id='popupDialog']/div/a")).click();
+		 clickDeleteStudentLink();
+		 driver.findElement(By.xpath("//div[@id='popupDialog']//a[normalize-space()='Cancel']")).click();
 		 Thread.sleep(1000);
-		 assertEquals("Display Student", driver.getTitle());
-		 assertEquals("Student "+ idDelete, driver.findElement(By.cssSelector("h4")).getText());
+		 assertEquals("Display Student | Deferment", driver.getTitle());
+		 assertEquals("Student "+ idDelete, driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 Thread.sleep(1000);
 		 int numStudentsDBAfter = studentDAO.listStudents().size();
 		 assertEquals(numStudentsDBAfter, numStudentsDBBefore); //testing that DB has the same number of students
@@ -321,10 +313,7 @@ public class StudentSeleniumTest {
 		 
 		 String idModify = "R0004444";
 		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("(//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a)")).click();
-		 driver.findElement(By.xpath("(//a[contains(text(),'Students')])")).click();
+		 loginAndOpenStudentList();
 		 Thread.sleep(1000);
 		 
 		 //checking that details on screen are as in DB
@@ -340,9 +329,10 @@ public class StudentSeleniumTest {
 		 driver.findElement(By.id("lastName")).clear();
 		 driver.findElement(By.id("lastName")).sendKeys("Walsh");
 		 driver.findElement(By.id("modify")).click();
+		 new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/lastname/"));
 		 Thread.sleep(1000);
-		 assertEquals("Students List", driver.getTitle());
-		 assertEquals("Student "+idModify+" has been modified", driver.findElement(By.cssSelector("h4")).getText());
+		 assertEquals("Students List | Deferment", driver.getTitle());
+		 assertEquals("Student "+idModify+" has been modified", driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 assertEquals(idModify, driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td/a")).getText());
 		 Thread.sleep(1000);
 		 
@@ -359,10 +349,7 @@ public class StudentSeleniumTest {
 		 String idModify = "R0004444";
 		 String originalLastname = studentDAO.getStudent(idModify).getLastName();
 		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.linkText("Menu Options")).click();
-		 driver.findElement(By.xpath("(//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a)")).click();
-		 driver.findElement(By.xpath("(//a[contains(text(),'Students')])")).click();
+		 loginAndOpenStudentList();
 		 Thread.sleep(1000);
 		 
 		 //checking that details on screen are as in DB
@@ -378,9 +365,10 @@ public class StudentSeleniumTest {
 		 driver.findElement(By.id("lastName")).clear();
 		 driver.findElement(By.id("lastName")).sendKeys("O'donoghuefdghjfghjfghjfdghjdgfdjgfdjfghjfghfdghjfdjjh");
 		 driver.findElement(By.id("modify")).click();
+		 new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/lastname/"));
 		 Thread.sleep(1000);
-		 assertEquals("Students List", driver.getTitle());
-		 assertEquals("Modification of student "+idModify+" failed", driver.findElement(By.xpath("//div[@id='pageone']/div/h4")).getText());
+		 assertEquals("Students List | Deferment", driver.getTitle());
+		 assertEquals("Modification of student "+idModify+" failed", driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 assertEquals(idModify, driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td/a")).getText());
 		 Thread.sleep(1000);
 		 
@@ -397,15 +385,12 @@ public class StudentSeleniumTest {
 	 @DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	 public void ViewStudentProgrammeModulesSeleniumTest() throws InterruptedException{
 		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.xpath("(//a[contains(text(),'Menu Options')])")).click();
-		 driver.findElement(By.xpath("(//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a)")).click();
+		 loginAndOpenStudentList();
 		 Thread.sleep(1000);
-		 driver.findElement(By.xpath("(//a[contains(text(),'Students')])")).click();
 		 driver.findElement(By.xpath("(//a[contains(text(),'R0004444')])")).click();
 		 Thread.sleep(1000);
-		 assertEquals("Display Student", driver.getTitle());
-		 assertEquals("R0004444", driver.findElement(By.xpath("//div[4]/div[2]/div/table/tbody/tr/td/h3")).getText());
+		 assertEquals("Display Student | Deferment", driver.getTitle());
+		 assertEquals("R0004444", driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td/h3")).getText());
 		 assertEquals("KCMSD_Y5", driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td[4]/a")).getText());
 		 assertEquals("COMP8040", driver.findElement(By.xpath("//table[@id='moduleTable']/tbody/tr/td/a")).getText());
 
@@ -419,16 +404,13 @@ public class StudentSeleniumTest {
 	 public void ViewStudentDeferralsSeleniumTest() throws InterruptedException{
 		 deferralDAO.createModuleDeferral("R0020934", "COMP8038", 23317);//creating some deferrals in the database
 		 deferralDAO.createModuleDeferral("R0020934", "COMP8016", 22780);		 
-		 driver.get(baseUrl + "SpringWebProject/");
-		 driver.findElement(By.xpath("(//a[contains(text(),'Menu Options')])")).click();
-		 driver.findElement(By.xpath("(//div[@id='myPanelDefault']/div/div/div/div[2]/h1/a)")).click();
+		 loginAndOpenStudentList();
 		 Thread.sleep(1000);
-		 driver.findElement(By.xpath("(//a[contains(text(),'Students')])")).click();
 		 driver.findElement(By.xpath("//a[contains(text(),'R0020934')]")).click();
 		 Thread.sleep(1000);
 		 driver.findElement(By.linkText("View this student's deferrals")).click();
 		 Thread.sleep(1000);
-		 assertEquals("Deferrals List", driver.getTitle());
+		 assertEquals("Deferrals List | Deferment", driver.getTitle());
 		 assertEquals("R0020934", driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr/td[2]/a")).getText());
 		 int numDeferralsOnScreen =  driver.findElements(By.xpath("//table[@id='myTable']/tbody/tr/td[2]/a")).size();
 		 int numDeferralsDB = deferralDAO.listDeferralsByStudent("R0020934").size();
@@ -448,4 +430,3 @@ public class StudentSeleniumTest {
 	    }
 	 }
 }
-

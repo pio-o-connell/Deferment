@@ -4,13 +4,15 @@
 
 
 <script type="text/javascript">
-$(function() {
-$("#search").click(function(){		
-	var studentId = $("#studentId").val();	
-	var url="/admin/deferral/advancedlist/studentId/"+studentId;
-	location.href="<%=request.getContextPath()%>" + url;
-		});
+document.addEventListener("DOMContentLoaded", function() {
+	var button = document.getElementById("search");
+	if (!button) { return; }
+	button.addEventListener("click", function() {
+		var studentId = document.getElementById("studentId").value;
+		var url = "/admin/deferral/advancedlist/studentId/" + studentId;
+		location.href = "<%= request.getContextPath() %>" + url;
 	});
+});
 </script>
 
 

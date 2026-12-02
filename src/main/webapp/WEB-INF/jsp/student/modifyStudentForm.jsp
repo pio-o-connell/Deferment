@@ -3,13 +3,15 @@
 <html>
 <head>
 <script type="text/javascript">
-$(function() {
-$("#modify").click(function(){	
-	var lastName = $("#lastName").val();
-	var studentId=$("#studentId").val();
-	var url="/admin/student/modify/id/"+studentId+"/lastname/"+lastName;
-	location.href="<%= request.getContextPath() %>"+url;
-});
+document.addEventListener("DOMContentLoaded", function() {
+	var button = document.getElementById("modify");
+	if (!button) { return; }
+	button.addEventListener("click", function() {
+		var lastName = document.getElementById("lastName").value;
+		var studentId = document.getElementById("studentId").value;
+		var url = "/admin/student/modify/id/" + studentId + "/lastname/" + lastName;
+		location.href = "<%= request.getContextPath() %>" + url;
+	});
 });
 </script>  
 

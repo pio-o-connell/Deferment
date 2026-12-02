@@ -51,18 +51,17 @@ public class ModuleTest {
 	@Before
 	public void setUp() throws Exception {
 		driver = HeadlessChromeDriver.create();
-		baseUrl = "http://localhost:8080/";
-		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(30));
+		baseUrl = System.getProperty("deferment.ui.baseUrl", "http://localhost:8080/SpringWebProject")
+				.replaceAll("/+$", "");
+		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(3));
 	}
 
 	
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testCreateNewModule() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Module")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/module/addNew");
 		driver.findElement(By.id("moduleId")).clear();
 		driver.findElement(By.id("moduleId")).sendKeys("COMP8080");
 		driver.findElement(By.id("crnNumber")).clear();
@@ -98,14 +97,13 @@ public class ModuleTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testModifyModule() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("List All")).click();
-		driver.findElement(By.linkText("Modules")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/module/listall");
 		driver.findElement(By.linkText("Modify")).click();
 		driver.findElement(By.id("name")).clear();
 		driver.findElement(By.id("name")).sendKeys("Advanced Business Intelligence");
 		driver.findElement(By.id("modify")).click();
+		new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/name/"));
 
 		//Expected String Values
 		String expectedModuleName= "Advanced Business Intelligence";
@@ -128,11 +126,9 @@ public class ModuleTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testDeleteModule() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("List All")).click();
-		driver.findElement(By.linkText("Modules")).click();
-		driver.findElement(By.linkText("Delete")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/module/listall");
+		driver.findElement(By.xpath("//button[normalize-space()='Delete']")).click();
 
 		//page loading not quick enough for execution,to slow down execution so changes come into effect 
 		try {
@@ -152,10 +148,8 @@ public class ModuleTest {
 	@Test
 	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
 	public void testCreateNewModuleFailed() throws Exception {
-		driver.get(baseUrl + "/SpringWebProject/home");
-		driver.findElement(By.linkText("Menu Options")).click();
-		driver.findElement(By.partialLinkText("Add New")).click();
-		driver.findElement(By.linkText("Module")).click();
+		UiLogin.loginAs(driver, baseUrl, "ADMIN");
+		driver.get(baseUrl + "/admin/module/addNew");
 		driver.findElement(By.id("moduleId")).clear();
 		driver.findElement(By.id("moduleId")).sendKeys("C");
 		driver.findElement(By.id("crnNumber")).clear();
@@ -169,7 +163,7 @@ public class ModuleTest {
 		assertEquals("Module id must be not less than two and not more than 10 characters", 
 				driver.findElement(By.id("moduleId.errors")).getText());
 		assertEquals("Module name must be not less than two and not more than 45 characters", 
-				driver.findElement(By.xpath("/html/body/div[4]/div[2]/div/form/div/div/div[3]/span")).getText());
+				driver.findElement(By.id("name.errors")).getText());
 
 
 	}

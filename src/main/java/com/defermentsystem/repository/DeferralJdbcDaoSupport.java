@@ -65,6 +65,7 @@ public class DeferralJdbcDaoSupport extends JdbcDaoSupport implements
 
 		Object[] params = new Object[] { studentId, lecturerId, programmeId,moduleId };
 		PreparedStatementCreatorFactory psc = new PreparedStatementCreatorFactory(SQL3);
+		psc.setReturnGeneratedKeys(true);
 		psc.addParameter(new SqlParameter("Student_ID", Types.VARCHAR));
 		psc.addParameter(new SqlParameter("Lect_ID", Types.VARCHAR));
 		psc.addParameter(new SqlParameter("Programme_ID", Types.VARCHAR));

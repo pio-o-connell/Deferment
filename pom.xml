@@ -13,7 +13,9 @@
     <org.springframework.security.version>7.2.0</org.springframework.security.version>
     <maven.compiler.release>25</maven.compiler.release>
     <maven.compiler.parameters>true</maven.compiler.parameters>
-    <!-- Browser tests need the app running on localhost:8080 plus a seeded MySQL DB; enable them with -Pui-tests -->
+    <deferment.ui.baseUrl>http://localhost:8080/SpringWebProject</deferment.ui.baseUrl>
+    <selenium.headless>true</selenium.headless>
+    <!-- Keep the six browser tests separate from the normal test run. -->
     <ui.tests.exclude>%regex[.*mvc.(Deferral|Lecturer|Login|Module|Programme|StudentSelenium)Test.*]</ui.tests.exclude>
 </properties>
 
@@ -357,9 +359,34 @@ This is the central artifact for Spring's Dependency Injection Container and is 
     </profile>
     <profile>
       <id>ui-tests</id>
-      <properties>
-        <ui.tests.exclude>none</ui.tests.exclude>
-      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.6.1</version>
+            <executions>
+              <execution>
+                <id>autonomous-ui-tests</id>
+                <phase>test</phase>
+                <goals>
+                  <goal>test</goal>
+                </goals>
+                <configuration>
+                  <includes>
+                    <include>**/SeleniumUiTestSuite.java</include>
+                  </includes>
+                  <systemPropertyVariables>
+                    <deferment.build.directory>${project.build.directory}</deferment.build.directory>
+                    <deferment.ui.baseUrl>${deferment.ui.baseUrl}</deferment.ui.baseUrl>
+                    <selenium.headless>${selenium.headless}</selenium.headless>
+                  </systemPropertyVariables>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
   </profiles>
 </project>

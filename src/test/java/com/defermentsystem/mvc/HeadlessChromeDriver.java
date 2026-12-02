@@ -20,7 +20,13 @@ final class HeadlessChromeDriver {
 		CDP_LOGGER.setLevel(Level.SEVERE);
 		CDP_FINDER_LOGGER.setLevel(Level.SEVERE);
 		ChromeOptions options = new ChromeOptions();
-		options.addArguments("--headless", "--disable-gpu", "--window-size=1920,1080");
+		options.addArguments("--window-size=1440,1000");
+		options.addArguments("--force-device-scale-factor=1");
+		options.addArguments("--disable-notifications");
+		options.addArguments("--disable-gpu");
+		if (Boolean.parseBoolean(System.getProperty("selenium.headless", "true"))) {
+			options.addArguments("--headless=new");
+		}
 		return new ChromeDriver(options);
 	}
 }

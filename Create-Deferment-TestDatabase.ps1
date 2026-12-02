@@ -160,7 +160,7 @@ GRANT ALL PRIVILEGES ON ``test``.* TO 'deferment_test'@'127.0.0.1';
         [System.Security.AccessControl.FileSystemRights]::Write, [System.IO.FileShare]::None,
         4096, [System.IO.FileOptions]::None, $acl)
     try {
-        $content = "jdbc.url=jdbc:mysql://127.0.0.1:$port/test`njdbc.username=deferment_test`njdbc.password=$testPassword`n"
+        $content = "jdbc.driverClassName=com.mysql.cj.jdbc.Driver`njdbc.url=jdbc:mysql://127.0.0.1:${port}/test?useInformationSchema=true&nullCatalogMeansCurrent=true`njdbc.username=deferment_test`njdbc.password=$testPassword`n"
         $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($content)
         $file.Write($bytes, 0, $bytes.Length)
     } finally {

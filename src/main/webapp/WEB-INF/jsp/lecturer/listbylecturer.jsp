@@ -2,13 +2,15 @@
 
 
 <script type="text/javascript">
-$(function() {
-$("#search").click(function(){		
-	var lecturerId = $("#lecturerId").val();	
-	var url="/admin/advancedlist/lectId/"+lectId;
-	location.href="<%=request.getContextPath()%>" + url;
-		});
+document.addEventListener("DOMContentLoaded", function() {
+	var button = document.getElementById("search");
+	if (!button) { return; }
+	button.addEventListener("click", function() {
+		var lecturerId = document.getElementById("lecturerId").value;
+		var url = "/admin/advancedlist/lectId/" + lecturerId;
+		location.href = "<%= request.getContextPath() %>" + url;
 	});
+});
 </script>
 
 
