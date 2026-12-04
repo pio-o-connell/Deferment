@@ -10,6 +10,7 @@ import org.junit.runners.Suite;
 		LecturerTest.class,
 		LoginTest.class,
 		ModuleTest.class,
+		NavActiveUnderlineUiTest.class,
 		ProgrammeTest.class,
 		StudentSeleniumTest.class
 })

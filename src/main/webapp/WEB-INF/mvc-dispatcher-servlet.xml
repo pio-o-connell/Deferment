@@ -17,6 +17,14 @@
 <bean id="validator" class="org.springframework.validation.beanvalidation.LocalValidatorFactoryBean"></bean>
  
 
+<mvc:interceptors>
+	<mvc:interceptor>
+		<mvc:mapping path="/**"/>
+		<mvc:exclude-mapping path="/resources/**"/>
+		<bean id="activeNavigationInterceptor" class="com.defermentsystem.web.ActiveNavigationInterceptor"/>
+	</mvc:interceptor>
+</mvc:interceptors>
+
 <mvc:resources location="/resources/" mapping="/resources/**"/>
 
 <import resource="views.xml"/>

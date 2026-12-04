@@ -78,7 +78,8 @@ public class StaticConfigurationTest {
             beans(child, CHILD, map(
                     "validator", "org.springframework.validation.beanvalidation.LocalValidatorFactoryBean",
                     "viewResolver", "org.springframework.web.servlet.view.BeanNameViewResolver",
-                    "multipartResolver", "org.springframework.web.multipart.support.StandardServletMultipartResolver"));
+                    "multipartResolver", "org.springframework.web.multipart.support.StandardServletMultipartResolver",
+                    "activeNavigationInterceptor", "com.defermentsystem.web.ActiveNavigationInterceptor"));
             equal("View definitions import (" + CHILD + ")", Collections.singletonList("views.xml"),
                     texts(child, "//*[local-name()='import' and namespace-uri()='http://www.springframework.org/schema/beans']/@resource"));
             equal("MVC annotation validator (" + CHILD + ")", Collections.singletonList("validator"),
