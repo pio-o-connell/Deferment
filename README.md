@@ -16,6 +16,28 @@ All repository changes described here are local. No commit, push, or deployment 
       - [Guest Home and Download Option](#guest-home-and-download-option)
     - [Mobile 320px](#mobile-320px)
       - [Guest Home nd Download Option](#guest-home-nd-download-option)
+    - [Student Screenshots](#student-screenshots)
+    - [Student Login](#student-login)
+      - [Student Home](#student-home)
+      - [Submit Deferral](#submit-deferral)
+      - [My Applications](#my-applications)
+      - [My Profile](#my-profile)
+    - [Lecturer Screenshots](#lecturer-screenshots)
+      - [Lecturer Login](#lecturer-login)
+      - [Lecturer Home](#lecturer-home)
+      - [Lecturer Application Decisions](#lecturer-application-decisions)
+      - [Lecturer Processed Applications](#lecturer-processed-applications)
+      - [Lecturer Profile](#lecturer-profile)
+    - [Administrator Screenshots](#administrator-screenshots)
+      - [Administrator Login](#administrator-login)
+      - [Administrator Dashboard](#administrator-dashboard)
+      - [Admin Deferrals](#admin-deferrals)
+      - [Admin Students](#admin-students)
+      - [Admin Lecturers](#admin-lecturers)
+      - [Admin Modules](#admin-modules)
+      - [Admin Programmes](#admin-programmes)
+      - [Admin Users](#admin-users)
+      - [Admin Assignments](#admin-assignments)
   - [1. Project Overview](#1-project-overview)
     - [Migration and compatibility](#migration-and-compatibility)
   - [Quality Enhancement Programme](#quality-enhancement-programme)
@@ -54,8 +76,8 @@ All repository changes described here are local. No commit, push, or deployment 
   - [14. Database](#14-database)
     - [Deferral status](#deferral-status)
   - [Database Installation and Default Test Accounts](#database-installation-and-default-test-accounts)
-    - [Upgrade database: deferment_system_v2](#upgrade-database-deferment_system_v2)
-    - [Previous database installation (spring_project, fallback)](#previous-database-installation-spring_project-fallback)
+    - [Upgrade database: deferment\_system\_v2](#upgrade-database-deferment_system_v2)
+    - [Previous database installation (spring\_project, fallback)](#previous-database-installation-spring_project-fallback)
     - [Database structure](#database-structure)
     - [Default academic data](#default-academic-data)
     - [Default login accounts](#default-login-accounts)
@@ -127,6 +149,206 @@ All repository changes described here are local. No commit, push, or deployment 
 </details>
 
 </details>
+
+
+---
+
+### Student Screenshots
+
+<details> 
+  <summary><strong>View Student Screenshots</strong>
+  </summary>
+
+### Student Login 
+<details>   
+  <summary>Home Screen</summary>
+&#x20; <img src="assets/images/student/login.jpg" alt="Student home screen" width="60%">
+
+</details>
+
+#### Student Home
+
+<details>   
+  <summary>Home Screen</summary>
+&#x20; <img src="assets/images/student/student-home.jpg" alt="Student home screen" width="60%">
+
+</details>
+
+#### Submit Deferral
+
+<details>
+&#x20; <summary>Deferral Submission</summary>
+
+&#x20; <img src="assets/images/student/student-submit-deferral.jpg" alt="Student deferral submission" width="60%">
+
+</details>
+
+#### My Applications
+
+<details>
+&#x20; <summary>My Deferral Applications</summary>
+
+&#x20; <img src="assets/images/student/student-deferral-applications.jpg" alt="Student applications" width="60%">
+
+</details>
+
+#### My Profile
+<details>
+&#x20; <summary>My Profile</summary>
+
+&#x20; <img src="assets/images/student/student-my-profile.jpg" alt="Student applications" width="60%">
+
+</details>
+
+</details>
+
+---
+
+### Lecturer Screenshots
+
+<details>
+&#x20; <summary><strong>View Lecturer Screenshots</strong></summary>
+
+#### Lecturer Login
+
+<details>
+&#x20; <summary>Dashboard</summary>
+
+&#x20; <img src="assets/images/lecturer/lecturer-login.jpg" alt="Lecturer login" width="60%">
+
+</details>
+
+#### Lecturer Home
+
+<details>
+&#x20; <summary>Home</summary>
+
+&#x20; <img src="assets/images/lecturer/lecturer-home.jpg" alt="Lecturer home" width="60%">
+
+</details>
+
+#### Lecturer Application Decisions
+
+<details>
+&#x20; <summary>Review and Decide Applications</summary>
+
+&#x20; <img src="assets/images/lecturer/lecturer-pending-applications.gif" alt="Lecturer application decisions" width="60%">
+
+</details>
+
+#### Lecturer Processed Applications 
+
+<details>
+&#x20; <summary>Processed Applications </summary>
+
+&#x20; <img src="assets/images/lecturer/lecturer-proecessed-applications.jpg" alt="Lecturer processed applications" width="60%">
+
+</details>
+
+#### Lecturer Profile 
+
+<details>
+&#x20; <summary>Lecturer Profile  </summary>
+
+&#x20; <img src="assets/images/lecturer/lecturer-profile.jpg" alt="Lecturer processed applications" width="60%">
+
+</details>
+
+
+
+</details>
+
+---
+
+### Administrator Screenshots
+
+<details>
+&#x20; <summary><strong>View Administrator Screenshots</strong></summary>
+
+#### Administrator Login
+
+<details>
+&#x20; <summary>Login</summary>
+
+&#x20; <img src="assets/images/admin/admin-login.jpg" alt="Administrator login" width="60%">
+
+</details>
+
+#### Administrator Dashboard
+
+<details>
+&#x20; <summary>Dashboard</summary>
+
+&#x20; <img src="assets/images/admin/admin-home.jpg" alt="Administrator dashboard" width="60%">
+
+</details>
+
+#### Admin Deferrals
+
+<details>
+&#x20; <summary>Admin Deferrals</summary>
+
+&#x20; <img src="assets/images/admin/admin-deferrals.jpg" alt="Admin Deferrals
+ screens" width="60%">
+
+</details>
+
+#### Admin Students
+
+<details>
+&#x20;<summary>Admin Students</summary>
+
+&#x20; <img src="assets/images/admin/admin-students.jpg" alt="Admin Students" width="60%">
+
+</details>
+
+#### Admin Lecturers
+
+<details>
+&#x20;<summary>Admin Lecturers</summary>
+
+&#x20; <img src="assets/images/admin/admin-lecturers.jpg" alt="Admin Lecturers" width="60%">
+
+</details>
+
+#### Admin Modules
+
+<details>
+&#x20;<summary>Admin Modules</summary>
+
+&#x20; <img src="assets/images/admin/admin-modules.jpg" alt="Admin Modules" width="60%">
+
+</details>
+
+#### Admin Programmes
+
+<details>
+&#x20;<summary>Admin Programmes</summary>
+
+&#x20; <img src="assets/images/admin/admin-programme.jpg" alt="Admin Programmes" width="60%">
+
+</details>
+
+#### Admin Users
+
+<details>
+&#x20;<summary>Admin Users</summary>
+
+&#x20; <img src="assets/images/admin/admin-users.jpg" alt="Admin Users" width="60%">
+
+</details>
+
+#### Admin Assignments
+
+<details>
+&#x20;<summary>Admin Assignments</summary>
+
+&#x20; <img src="assets/images/admin/admin-assignments.jpg" alt="Admin Assignments" width="60%">
+
+</details>
+
+</details>
+
 
 
 
