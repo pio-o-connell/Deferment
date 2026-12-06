@@ -39,9 +39,9 @@ All repository changes described here are local. No commit, push, or deployment 
       - [Admin Users](#admin-users)
       - [Admin Assignments](#admin-assignments)
   - [**Frontend Design and Visual Identity**](#frontend-design-and-visual-identity)
-    - [**Colour Scheme**](#colour-scheme)
-    - [**General Interface Pattern**](#general-interface-pattern)
-    - [**Typography**](#typography)
+    - [Colour scheme](#colour-scheme)
+    - [General interface palette](#general-interface-palette)
+    - [Typography](#typography)
     - [**Responsive Design**](#responsive-design)
   - [1. Project Overview](#1-project-overview)
     - [Migration and compatibility](#migration-and-compatibility)
@@ -358,72 +358,90 @@ All repository changes described here are local. No commit, push, or deployment 
 
 ## **Frontend Design and Visual Identity**
 
-### **Colour Scheme**
+### Colour scheme
 
-Deferment uses a restrained green and neutral colour palette to provide a clean, consistent interface. Green is used for branding, navigation, buttons and interactive elements, while off-white and white provide the page and content backgrounds.
+There are already many colours in a garden, so the application uses a restrained palette: a primary colour for text and headings, a secondary colour for calls to action (CTAs), and whitespace where appropriate.
 
-| Swatch | Colour | Hexadecimal | Purpose |
-| ----- | ----- | ----- | ----- |
-| <table><tr><td width="12" height="12" bgcolor="#f5f4ef">&nbsp;</td></tr></table> | Page Background | `#f5f4ef` | Main page background |
-| <table><tr><td width="12" height="12" bgcolor="#ffffff">&nbsp;</td></tr></table> | White | `#ffffff` | Content surfaces and panels |
-| <table><tr><td width="12" height="12" bgcolor="#292d2b">&nbsp;</td></tr></table> | Primary Text | `#292d2b` | Main text |
-| <table><tr><td width="12" height="12" bgcolor="#69736b">&nbsp;</td></tr></table> | Muted Grey | `#69736b` | Secondary text and supporting information |
-| <table><tr><td width="12" height="12" bgcolor="#386747">&nbsp;</td></tr></table> | Accent Green | `#386747` | Primary buttons and interactive elements |
-| <table><tr><td width="12" height="12" bgcolor="#294d35">&nbsp;</td></tr></table> | Dark Green | `#294d35` | Hover states and darker accents |
-| <table><tr><td width="12" height="12" bgcolor="#e5e4dc">&nbsp;</td></tr></table> | Border | `#e5e4dc` | Borders and separators |
-| <table><tr><td width="12" height="12" bgcolor="#edf5ee">&nbsp;</td></tr></table> | Soft Green | `#edf5ee` | Highlighted backgrounds |
-| <table><tr><td width="12" height="12" bgcolor="#1d4632">&nbsp;</td></tr></table> | Deep Teal Green | `#1d4632` | Navigation and supporting accents |
-| <table><tr><td width="12" height="12" bgcolor="#285c43">&nbsp;</td></tr></table> | Deep Green | `#285c43` | Secondary green accents |
-| <table><tr><td width="12" height="12" bgcolor="#a63d3d">&nbsp;</td></tr></table> | Danger Red | `#a63d3d` | Errors and destructive actions |
-| <table><tr><td width="12" height="12" bgcolor="#8a641c">&nbsp;</td></tr></table> | Warning Brown | `#8a641c` | Warning messages |
+The main page uses the **rule of thirds** to create a balanced and visually interesting composition.
 
-The design uses whitespace, subtle borders and restrained colour contrasts to maintain a clear visual hierarchy.
+[Image Color Picker](https://imagecolorpicker.com/) was used to help select the colour palette.
 
-### **General Interface Pattern**
+The original image is:
 
-The application uses a shared, responsive page layout to maintain a consistent appearance across public, student, lecturer and administrator areas.
 
-The main interface consists of:
 
-1. **Branding header** – application identity and logo.  
-2. **Horizontal navigation** – primary navigation links, with an underline indicating the active page.  
-3. **Account bar** – authenticated-user information and role identification.  
-4. **Main content area** – page headings and application content.  
-5. **Footer** – shared footer information.
+The resulting colour palette is shown below.
 
-Common interface components include:
+<div style="margin-left: 40px;">
+  <img src="./assets/images/Palette.png" alt="Colour palette swatch" style="width:60%;">
+</div>
+<details>
+<summary>Colour palette details</summary>
 
-* Consistent primary and secondary buttons.  
-* Standardised forms and input controls.  
-* Responsive data tables.  
-* Content panels and cards.  
-* Status indicators for application decisions.  
-* Success, warning and error notifications.  
-* Modal dialogs for selected actions.  
-* Consistent action buttons and navigation indicators.
+| Colour | Hex | Usage |
+|---|---|---|
+| Dark Forest Green | `#3B4D32` | Primary green / headings |
+| Deep Green | `#2A5B44` | CTA / secondary colour |
+| Off-White | `#F5F5F0` | Main background |
+| Charcoal Blue-Grey | `#303B41` | Primary text |
+| Muted Grey | `#878679` | Secondary text / subtle details |
+| Dark Olive | `#444235` | Dark accents |
+| Sage Grey | `#B3B8AB` | Borders and background areas |
+| Muted Blue-Grey | `#738B8F` | Highlight links and hover effects |
+| Deep Teal Green | `#33524E` | Supporting accents |
 
-The shared layout and stylesheet ensure that the different application roles have a consistent visual experience.
+</details>
 
-### **Typography**
+CSS custom properties use descriptive names:
 
-Deferment uses two self-hosted typefaces to establish a clear distinction between headings and general application content.
+```css
+:root {
+    --forest-green: #3b4d32;
+    --deep-green: #2a5b44;
+    --off-white: #f5f5f0;
+    --charcoal-blue-grey: #303b41;
+    --muted-grey: #878679;
+    --dark-olive: #444235;
+    --sage-grey: #b3b8ab;
+    --muted-blue-grey: #738b8f;
+    --deep-teal-green: #33524e;
+}
+```
 
-| Typeface | Usage |
-| ----- | ----- |
-| **Montserrat** | Application branding, page headings, section headings and prominent labels |
-| **Roboto** | Body text, forms, tables, navigation and general application content |
+The palette above documents the original design reference. The current stylesheets also use adjusted shades for individual components and authenticated pages.
 
-The CSS font definitions provide fallback fonts for compatibility:
 
-\--font-body: "Roboto", "Segoe UI", Arial, sans-serif;  
-\--font-heading: "Montserrat", "Roboto", "Segoe UI", Arial, sans-serif;
+### General interface palette
 
-Both fonts are hosted locally within the application:
+| Interface element | Design reference |
+|---|---|
+| Main background | Off-white |
+| Primary headings | Dark forest green |
+| Primary text | Charcoal blue-grey |
+| CTA buttons | Deep green |
+| Borders and separators | Sage grey |
+| Secondary text | Muted grey |
+| Supporting accents | Deep teal green |
 
-* `resources/fonts/montserrat-latin.woff2`  
-* `resources/fonts/roboto-latin.woff2`
 
-Self-hosting avoids reliance on external font services.
+### Typography
+
+Airline2026 uses two sans-serif font families to provide a clear visual hierarchy.
+
+- **Primary — Roboto:** body text, forms, flight results, passenger details, seat labels and booking information.
+- **Secondary — Montserrat:** page headings, section titles and selected navigation headings.
+
+Both fonts use sensible fallback fonts.
+
+```css
+:root {
+    --font-primary: "Roboto", "Segoe UI", Arial, sans-serif;
+    --font-secondary: "Montserrat", "Roboto", "Segoe UI", Arial, sans-serif;
+}
+```
+
+The colour palette and typography are intended to create a clear, accessible and consistent interface without unnecessarily changing the original application's layout and structure.
+
 
 ### **Responsive Design**
 
