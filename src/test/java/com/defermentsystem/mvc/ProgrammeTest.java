@@ -103,7 +103,8 @@ public class ProgrammeTest {
 	public void testDeleteProgrammeTestCase() throws Exception {
 		UiLogin.loginAs(driver, baseUrl, "ADMIN");
 		driver.get(baseUrl + "/admin/programme/listall");
-		driver.findElement(By.xpath("//button[normalize-space()=\"Delete\"]")).click();
+		driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr[1]//button[normalize-space()='Delete']")).click();
+		driver.findElement(By.cssSelector("#deleteProgramme button[type='submit']")).click();
 
 		//page loading not quick enough for execution,to slow down execution so changes come into effect 
 		try {
@@ -124,10 +125,11 @@ public class ProgrammeTest {
 	public void testModifyProgrammeTestCase() throws Exception {
 		UiLogin.loginAs(driver, baseUrl, "ADMIN");
 		driver.get(baseUrl + "/admin/programme/listall");
-		driver.findElement(By.linkText("Modify")).click();
+		driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr[1]//button[normalize-space()='Edit']")).click();
 
-		new Select(driver.findElement(By.id("coordinatorId"))).selectByVisibleText("L001");
-		driver.findElement(By.id("modify")).click();
+		new Select(driver.findElement(By.cssSelector("#editProgramme select[name='coordinatorId']")))
+				.selectByVisibleText("Mary Griffin");
+		driver.findElement(By.cssSelector("#editProgramme button[type='submit']")).click();
 
 		try {
 			WebDriverWait wait1 = new WebDriverWait(driver, Duration.ofSeconds(5));

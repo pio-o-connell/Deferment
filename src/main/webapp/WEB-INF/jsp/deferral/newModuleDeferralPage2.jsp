@@ -1,53 +1,66 @@
 <%@ include file="/WEB-INF/jsp/include.jsp"%>
 
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:if test="${not empty message}">
+	<div class="notice" role="status"><c:out value="${message}"/></div>
+</c:if>
 
+<h2>Module deferral application</h2>
+<p>Student: <strong><c:out value="${studentFirstName} ${studentLastName}"/></strong> (<c:out value="${studentId}"/>)</p>
 
+<c:choose>
+	<c:when test="${empty moduleList}">
+		<div class="notice notice-warning">You are not registered for any modules, so there is nothing to defer.</div>
+	</c:when>
+	<c:otherwise>
+		<form:form method="POST" enctype="multipart/form-data" data-ajax="false" data-review-dialog="reviewSubmission"
+			action="${ctx}/admin/deferral/addModuleDeferralPage2" modelAttribute="deferral" cssClass="stacked-form">
+			<form:errors path="*" cssClass="errorblock" element="div" />
+			<form:hidden path="studentId" value="${studentId}" />
 
-<form:form method="POST" enctype="multipart/form-data" data-ajax="false"
-	action="addModuleDeferralPage2" modelAttribute="deferral">
+			<div class="form-field">
+				<label for="crn">Module to defer</label>
+				<select id="crn" name="crn" required>
+					<option value="">Select a module</option>
+					<c:forEach var="module" items="${moduleList}">
+						<option value="${module.crnNumber}" ${deferral.crn eq module.crnNumber ? 'selected' : ''}><c:out value="${module.name}"/></option>
+					</c:forEach>
+				</select>
+			</div>
 
-	<form:errors path="*" cssClass="errorblock" element="div" />
+			<div class="form-field">
+				<label for="reason">Reason for deferral</label>
+				<form:textarea path="reason" id="reason" required="required" maxlength="1000" rows="5"/>
+			</div>
 
-	<form:input path="studentId" value="${studentId}" type="hidden" />
-	<form:errors path="studentId" cssClass="error"
-		class="notification error" style="display:block"></form:errors>
+			<div class="form-field">
+				<label for="file">Supporting documentation: completed official deferral form (PDF, up to 5 MB)</label>
+				<input type="file" id="file" name="file" accept="application/pdf,.pdf" required>
+			</div>
 
-	<div class="addModuleDeferralPositioning">
-		<p class="addModuleDeferralText">Student's name:
-			${studentFirstName} ${studentLastName}
-		<div class="addModuleDeferralText">Student's ID: ${studentId}</div>
+			<p class="hint">Your programme and the lecturer who will review the application are assigned automatically.</p>
+			<div>
+				<button type="submit" class="button">Continue</button>
+				<a class="button button-secondary" href="${ctx}/student/submit">Cancel</a>
+			</div>
+		</form:form>
 
-		<div class="dropdown2">
-			<form:select path="moduleId" id="moduleId">
-				<form:option value="moduleId">Choose Module to Defer</form:option>
-				<c:forEach var="moduleList" items="${moduleList}">
-					<form:option value="${moduleList.name}"></form:option>
-				</c:forEach>
-				<form:errors path="moduleId" cssClass="error"
-					class="notification error" style="display:block"></form:errors>
-			</form:select>
-		</div>
-
-		<div class="dropdown2">
-			<form:select path="programmeId" id="programmeId">
-				<form:option value="programmeId">Choose CRN</form:option>
-				<c:forEach var="moduleList" items="${moduleList}">
-					<form:option value="${moduleList.crnNumber}"></form:option>
-				</c:forEach>
-				<form:errors path="programmeId" cssClass="error"
-					class="notification error" style="display:block"></form:errors>
-			</form:select>
-		</div>
-
-		<div class="addModuleDeferralText2">
-			<form:label path="file">
-				<font size="4">Upload Completed Withdrawal Form (*Only
-					Supports PDF)</font>
-			</form:label>
-			<form:input path="file" type="file" />
-
-
-			<input data-theme="b" type="submit" data-icon="check" value="Save" />
-		</div>
-	</div>
-</form:form>
+		<dialog id="reviewSubmission" class="modal" aria-labelledby="reviewSubmissionTitle">
+			<div class="modal-head"><h2 id="reviewSubmissionTitle">Review your application</h2></div>
+			<div class="modal-body">
+				<p>Please check the details below. Once submitted, the application is sent to the module lecturer.</p>
+				<dl class="detail-list">
+					<dt>Student</dt><dd><c:out value="${studentFirstName} ${studentLastName}"/> (<c:out value="${studentId}"/>)</dd>
+					<dt>Deferral type</dt><dd>Module deferral</dd>
+					<dt>Module</dt><dd data-review-from="crn"></dd>
+					<dt>Reason</dt><dd data-review-from="reason" class="preserve-lines"></dd>
+					<dt>Document</dt><dd data-review-from="file"></dd>
+				</dl>
+			</div>
+			<div class="modal-actions">
+				<button type="button" class="button button-secondary" data-close-dialog>Go back and edit</button>
+				<button type="button" class="button" data-confirm-submit>Confirm and submit</button>
+			</div>
+		</dialog>
+	</c:otherwise>
+</c:choose>

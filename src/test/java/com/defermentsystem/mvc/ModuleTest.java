@@ -99,11 +99,11 @@ public class ModuleTest {
 	public void testModifyModule() throws Exception {
 		UiLogin.loginAs(driver, baseUrl, "ADMIN");
 		driver.get(baseUrl + "/admin/module/listall");
-		driver.findElement(By.linkText("Modify")).click();
-		driver.findElement(By.id("name")).clear();
-		driver.findElement(By.id("name")).sendKeys("Advanced Business Intelligence");
-		driver.findElement(By.id("modify")).click();
-		new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/name/"));
+		driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr[1]//button[normalize-space()='Edit']")).click();
+		driver.findElement(By.cssSelector("#editModule input[name='name']")).clear();
+		driver.findElement(By.cssSelector("#editModule input[name='name']")).sendKeys("Advanced Business Intelligence");
+		driver.findElement(By.cssSelector("#editModule button[type='submit']")).click();
+		new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/admin/module/update"));
 
 		//Expected String Values
 		String expectedModuleName= "Advanced Business Intelligence";
@@ -128,7 +128,8 @@ public class ModuleTest {
 	public void testDeleteModule() throws Exception {
 		UiLogin.loginAs(driver, baseUrl, "ADMIN");
 		driver.get(baseUrl + "/admin/module/listall");
-		driver.findElement(By.xpath("//button[normalize-space()='Delete']")).click();
+		driver.findElement(By.xpath("//table[@id='myTable']/tbody/tr[1]//button[normalize-space()='Delete']")).click();
+		driver.findElement(By.cssSelector("#deleteModule button[type='submit']")).click();
 
 		//page loading not quick enough for execution,to slow down execution so changes come into effect 
 		try {

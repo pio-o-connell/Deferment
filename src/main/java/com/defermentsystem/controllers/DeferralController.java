@@ -8,6 +8,9 @@ import java.io.OutputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.Principal;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -27,6 +30,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,16 +39,20 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.defermentsystem.domain.Deferral;
+import com.defermentsystem.domain.LecturerNotification;
 import com.defermentsystem.domain.Mail;
 import com.defermentsystem.domain.Module;
 import com.defermentsystem.domain.Programme;
 import com.defermentsystem.domain.Student;
 import com.defermentsystem.service.DeferralService;
+import com.defermentsystem.service.LecturerService;
 import com.defermentsystem.service.ModuleService;
 import com.defermentsystem.service.ProgrammeService;
 import com.defermentsystem.service.StudentService;
+import com.defermentsystem.exceptions.AssignmentMissingException;
 import com.defermentsystem.exceptions.FormUploadException;
 import com.defermentsystem.exceptions.InvalidDeferralStateException;
 
@@ -64,18 +73,34 @@ public class DeferralController {
 	@Autowired
 	StudentService studentService;
 	@Autowired
+	LecturerService lecturerService;
+	@Autowired
 	private ServletContext servletContext;
 	@Autowired
 	private Mail mail;
-	
-	
-	
+
+	/*
+	 * Only these fields may be bound from a submitted form. Identity, lecturer assignment, decision and
+	 * routing fields are always derived on the server and can never be set by a request parameter.
+	 */
+	@InitBinder("deferral")
+	public void restrictBoundFields(WebDataBinder binder) {
+		binder.setAllowedFields("studentId", "moduleId", "programmeId", "crn", "reason", "file");
+	}
+
 	@RequestMapping(value = "/listall", method = RequestMethod.GET)
-	public String listAll(ModelMap model) {
+	public String listAll(@RequestParam(value = "archived", required = false, defaultValue = "false") boolean archived,
+			ModelMap model) {
 		Date date = new java.util.Date();
-		List<Deferral> listDefferals = deferralService.listDeferrals();
+		List<Deferral> listDefferals = deferralService.listDeferralDetails(archived);
 		model.addAttribute("deferrals", listDefferals);
-		model.addAttribute("message", "List of deferrals");
+		model.addAttribute("students", studentService.listStudents());
+		model.addAttribute("lecturers", lecturerService.listLecturers());
+		model.addAttribute("registrations", deferralService.listRegistrationChoices());
+		model.addAttribute("showArchived", archived);
+		if (!model.containsAttribute("message")) {
+			model.addAttribute("message", "List of deferrals");
+		}
 		model.addAttribute("now", date);
 		return "displayDeferrals";
 	}
@@ -144,12 +169,39 @@ public class DeferralController {
 	@RequestMapping(value = "/addModuleDeferralPage1", method = RequestMethod.GET)
 	public String addModuleDeferralPage1(Principal principal, ModelMap model) {
 		requireStudent(principal, null);
-		List<Module> listModules = moduleService.listModules();
-		model.addAttribute("moduleList",listModules );
+		populateModuleForm(principal.getName(), model);
 		Deferral deferral = new Deferral();
 		deferral.setStudentId(principal.getName());
 		model.addAttribute("deferral", deferral);
-		return "newModuleDeferralPage1";
+		return "newModuleDeferralPage2";
+	}
+
+	private void populateModuleForm(String studentId, ModelMap model) {
+		Student student = studentService.getStudent(studentId);
+		model.addAttribute("studentFirstName", student.getFirstName());
+		model.addAttribute("studentLastName", student.getLastName());
+		model.addAttribute("studentId", studentId);
+		model.addAttribute("moduleList", moduleService.listStudentModules(studentId));
+	}
+
+	private void populateProgrammeForm(String studentId, ModelMap model) {
+		Student student = studentService.getStudent(studentId);
+		model.addAttribute("studentFirstName", student.getFirstName());
+		model.addAttribute("studentLastName", student.getLastName());
+		model.addAttribute("studentId", studentId);
+		String programmeId = programmeService.getStudentProgrammeId(studentId);
+		model.addAttribute("studentProgramme", programmeId);
+		model.addAttribute("moduleList", moduleService.listStudentModules(studentId));
+	}
+
+	private String submissionMessage(RuntimeException e) {
+		if (e instanceof AssignmentMissingException) {
+			return e.getMessage();
+		}
+		if (e instanceof NumberFormatException || e instanceof org.springframework.dao.DataAccessException) {
+			return "Creation of deferral failed. Check the selected module and PDF.";
+		}
+		return "Creation of deferral failed. " + e.getMessage();
 	}
 	
 	/* Once the user enters their student Id, this method will display 
@@ -191,7 +243,7 @@ public class DeferralController {
 	@RequestMapping(value = "/addModuleDeferralPage2", method = RequestMethod.POST)
 	public String displayModuleDeferralPage2(
 			@ModelAttribute("deferral") Deferral deferral,@RequestParam("file") MultipartFile file,
-			BindingResult result, Principal principal, ModelMap model) {
+			BindingResult result, Principal principal, ModelMap model, RedirectAttributes redirectAttributes) {
 		requireStudent(principal, deferral.getStudentId());
 		if (result.hasErrors()) {
 			model.addAttribute("message", "Creation of deferral failed. Check the submitted information.");
@@ -201,33 +253,60 @@ public class DeferralController {
 		Module module;
 		Student student;
 		int crnNumber;
+		int deferralId;
 		try {
 			byte[] document = validateImage(file);
-			crnNumber = Integer.parseInt(deferral.getProgrammeId());
-			module = moduleService.getModuleByName(deferral.getModuleId(), crnNumber);
+			crnNumber = deferral.getCrn() > 0 ? deferral.getCrn() : Integer.parseInt(deferral.getProgrammeId());
+			module = moduleService.getModuleByCrn(crnNumber);
 			student = studentService.getStudent(deferral.getStudentId());
-			deferralService.submitModuleDeferral(deferral.getStudentId(), module.getModuleId(),
-					crnNumber, document, uploadDirectory());
-		} catch (FormUploadException | IllegalArgumentException e) {
-			model.addAttribute("message", "Creation of deferral failed. Check the selected module and PDF.");
+			deferralId = deferralService.submitModuleDeferral(deferral.getStudentId(), module.getModuleId(),
+					crnNumber, deferral.getReason(), document, uploadDirectory());
+		} catch (FormUploadException | IllegalArgumentException | AssignmentMissingException
+				| org.springframework.dao.EmptyResultDataAccessException e) {
 			logger.warn("Module deferral validation failed", e);
-			return "displayError";
+			model.addAttribute("message", e instanceof FormUploadException
+					? "Creation of deferral failed. Check the selected module and PDF."
+					: submissionMessage((RuntimeException) e));
+			populateModuleForm(deferral.getStudentId(), model);
+			return "newModuleDeferralPage2";
 		} catch (IOException | DataAccessException e) {
 			model.addAttribute("message", "Creation of deferral failed. Please try again.");
 			logger.error("Module deferral submission failed", e);
 			return "displayError";
 		}
 
+		String notice = "Your module deferral application has been submitted and assigned to the module lecturer.";
 		try {
 			mail.sendModuleDeferralMail(student.getFirstName() + " " + student.getLastName(),
 					student.getStudentId(), module.getModuleId(), crnNumber);
 		} catch (MailException e) {
 			logger.error("Module deferral committed, but the admissions email failed", e);
-			model.addAttribute("message", "Deferral saved, but the admissions notification could not be sent.");
+			notice = "Deferral saved, but the admissions notification could not be sent.";
 		}
-		model.addAttribute("deferrals", deferralService.listDeferralsByStudent(deferral.getStudentId()));
-		model.addAttribute("now", new Date());
-		return "displayDeferrals";
+		if (!notifyLecturers(Collections.singletonList(deferralId))) {
+			notice += " The lecturer notification could not be sent.";
+		}
+		redirectAttributes.addFlashAttribute("message", notice);
+		return "redirect:/student/applications";
+	}
+
+	/** Emails the lecturers of the submitted modules. Failures are logged; the submission is already saved. */
+	private boolean notifyLecturers(Collection<Integer> deferralIds) {
+		try {
+			boolean allSent = true;
+			for (LecturerNotification notification : deferralService.listLecturerNotifications(deferralIds)) {
+				try {
+					mail.sendLecturerNotificationMail(notification);
+				} catch (MailException e) {
+					logger.error("Could not notify lecturer " + notification.getLecturer().getLectId(), e);
+					allSent = false;
+				}
+			}
+			return allSent;
+		} catch (RuntimeException e) {
+			logger.error("Could not work out which lecturers to notify", e);
+			return false;
+		}
 	}
 
 	private byte[] validateImage(MultipartFile image) throws IOException {
@@ -269,12 +348,16 @@ public class DeferralController {
 	@RequestMapping(value = "/addProgrammeDeferralPage1", method = RequestMethod.GET)
 	public String addProgrammeDeferralPage1(Principal principal, ModelMap model) {
 		requireStudent(principal, null);
-		List<Programme> listProgrammes = programmeService.listProgrammes();
-		model.addAttribute("programmeList",listProgrammes );
 		Deferral deferral = new Deferral();
 		deferral.setStudentId(principal.getName());
+		try {
+			populateProgrammeForm(principal.getName(), model);
+			deferral.setProgrammeId((String) model.get("studentProgramme"));
+		} catch (org.springframework.dao.DataAccessException e) {
+			model.addAttribute("message", "No programme registration was found for your account.");
+		}
 		model.addAttribute("deferral", deferral);
-		return "newProgrammeDeferralPage1";
+		return "newProgrammeDeferralPage2";
 	}
 	
 	/* Once the user enters their student Id, this method will display 
@@ -317,7 +400,7 @@ public class DeferralController {
 	@RequestMapping(value = "/addProgrammeDeferralPage2", method = RequestMethod.POST)
 	public String displayProgrammeDeferralPage2(
 			@ModelAttribute("deferral") Deferral deferral,@RequestParam("file") MultipartFile file,
-			BindingResult result, Principal principal, ModelMap model) {
+			BindingResult result, Principal principal, ModelMap model, RedirectAttributes redirectAttributes) {
 		requireStudent(principal, deferral.getStudentId());
 
 		if (result.hasErrors()) {
@@ -325,91 +408,102 @@ public class DeferralController {
 			return "displayError";
 		}
 		Student student;
+		String programmeId;
+		ArrayList<Integer> deferralIds;
 		try {
 			byte[] document = validateImage(file);
+			programmeId = programmeService.getStudentProgrammeId(deferral.getStudentId());
 			student = studentService.getStudent(deferral.getStudentId());
-			deferralService.submitProgrammeDeferral(deferral.getStudentId(), deferral.getProgrammeId(),
-					document, uploadDirectory());
-		} catch (FormUploadException | IllegalArgumentException e) {
-			model.addAttribute("message", "Creation of deferral failed. Check the selected programme and PDF.");
+			deferralIds = deferralService.submitProgrammeDeferral(deferral.getStudentId(), programmeId,
+					deferral.getReason(), document, uploadDirectory());
+		} catch (FormUploadException | IllegalArgumentException | AssignmentMissingException e) {
 			logger.warn("Programme deferral validation failed", e);
-			return "displayError";
+			model.addAttribute("message", e instanceof FormUploadException
+					? "Creation of deferral failed. Check the selected programme and PDF."
+					: submissionMessage((RuntimeException) e));
+			try {
+				populateProgrammeForm(deferral.getStudentId(), model);
+			} catch (DataAccessException lookupFailure) {
+				logger.warn("Could not repopulate the programme deferral form", lookupFailure);
+			}
+			return "newProgrammeDeferralPage2";
 		} catch (IOException | DataAccessException e) {
 			model.addAttribute("message", "Creation of deferral failed. Please try again.");
 			logger.error("Programme deferral submission failed", e);
 			return "displayError";
 		}
+		String notice = "Your programme deferral application has been submitted. "
+				+ "Each module has been assigned to its module lecturer.";
 		try {
 			mail.sendProgrammeDeferralMail(student.getFirstName() + " " + student.getLastName(),
-					student.getStudentId(), deferral.getProgrammeId());
+					student.getStudentId(), programmeId);
 		} catch (MailException e) {
 			logger.error("Programme deferral committed, but the admissions email failed", e);
-			model.addAttribute("message", "Deferral saved, but the admissions notification could not be sent.");
+			notice = "Deferral saved, but the admissions notification could not be sent.";
 		}
-		model.addAttribute("deferrals", deferralService.listDeferralsByStudent(deferral.getStudentId()));
-		model.addAttribute("now", new Date());
-		return "displayDeferrals";
+		if (!notifyLecturers(deferralIds)) {
+			notice += " The lecturer notification could not be sent.";
+		}
+		redirectAttributes.addFlashAttribute("message", notice);
+		return "redirect:/student/applications";
 	}
 	
 
+	/* Controlled deletion: the record is archived (hidden, history preserved) rather than physically deleted. */
 	@RequestMapping(value= "/delete/id/{id}", method = RequestMethod.POST)
-	public String deleteStudentById(@PathVariable int id, ModelMap model){
-		Deferral deferral = deferralService.getDeferral(id);
-		deferralService.deleteDeferralById(id);
-		model.addAttribute("message", "Deferral "+ id + " has been deleted");
-		model.addAttribute("id", id);
-		model.addAttribute("studentId", deferral.getStudentId());
-		model.addAttribute("lectId", deferral.getLectId());
-		model.addAttribute("progId", deferral.getProgrammeId());
-		model.addAttribute("moduleId", deferral.getModuleId());
-		model.addAttribute("approval", deferral.getApproval());
-		return "displayDeferral";
+	public String deleteDeferral(@PathVariable int id,
+			@RequestParam(value = "reason", required = false) String reason,
+			RedirectAttributes redirectAttributes){
+		try {
+			deferralService.archiveDeferral(id, reason);
+			redirectAttributes.addFlashAttribute("message",
+					"Deferral " + id + " has been archived. Its decision history has been preserved.");
+		} catch (InvalidDeferralStateException e) {
+			redirectAttributes.addFlashAttribute("message", e.getMessage());
+		}
+		return "redirect:/admin/deferral/listall";
 	}
 	
 
 	@RequestMapping(value = "/modify/id/{id}", method = RequestMethod.GET) 
 	public String modifyDeferral(@PathVariable int id, Principal principal, ModelMap model) {
-		Deferral deferralModify=deferralService.getDeferral(id);
-		assertCanAccessDeferral(principal, deferralModify);
-		List<Module> listModules = moduleService.listModules();
-		model.addAttribute("moduleList",listModules );
-		model.addAttribute("message", "Deferal with id "+ id +" can now be modified");
+		Deferral deferralModify=deferralService.getDeferralForViewer(id);
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		boolean administrator = hasAuthority(authentication, "ROLE_ADMIN");
+		boolean assignedLecturer = hasAuthority(authentication, "ROLE_LECTURER")
+				&& principal.getName().equals(deferralModify.getLectId());
+		model.addAttribute("canDecide", deferralModify.isPending() && (administrator || assignedLecturer));
+		model.addAttribute("history", deferralService.listHistory(id));
 		model.addAttribute("deferral", deferralModify);
 		return "modifyDefForm";	} 
 	
 	@RequestMapping(value="/modify/id/{id}/decision", method = RequestMethod.POST)
 	public String decideDeferral(@PathVariable int id, @RequestParam("approval") String approval,
 			@RequestParam(value="rejectionReason", required=false) String rejectionReason,
-			Principal principal, ModelMap model) {
+			Principal principal, ModelMap model, RedirectAttributes redirectAttributes) {
 		if (principal == null) {
 			throw new AccessDeniedException("An authenticated lecturer or administrator is required.");
+		}
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		String destination = hasAuthority(authentication, "ROLE_ADMIN") ? "redirect:/admin/deferral/listall"
+				: "redirect:/lecturer/pending";
+		if ("Rejected".equalsIgnoreCase(approval) && (rejectionReason == null || rejectionReason.trim().isEmpty())) {
+			redirectAttributes.addFlashAttribute("message",
+					"Deferral decision failed: a reason is required when rejecting an application.");
+			return "redirect:/admin/deferral/modify/id/" + id;
 		}
 		try {
 			deferralService.decideDeferral(id, principal.getName(), approval, rejectionReason);
 		} catch (InvalidDeferralStateException e) {
-			model.addAttribute("message", "Deferral decision failed: " + e.getMessage());
-			model.addAttribute("deferrals", deferralService.listDeferrals());
-			return "displayDeferrals";
+			redirectAttributes.addFlashAttribute("message", "Deferral decision failed: " + e.getMessage());
+			return destination;
 		} catch (DataAccessException e) {
 			logger.error("Deferral decision failed", e);
-			model.addAttribute("message", "Deferral decision failed. Please try again.");
-			model.addAttribute("deferrals", deferralService.listDeferrals());
-			return "displayDeferrals";
+			redirectAttributes.addFlashAttribute("message", "Deferral decision failed. Please try again.");
+			return destination;
 		}
-		Deferral deferralModify=deferralService.getDeferral(id);
-		model.addAttribute("message", "Deferral with id "+ id +" has been modified");
-		model.addAttribute("id", id);
-		model.addAttribute("studentId", deferralModify.getStudentId());
-		model.addAttribute("lectId", deferralModify.getLectId());
-		model.addAttribute("progId", deferralModify.getProgrammeId());
-		model.addAttribute("moduleId", deferralModify.getModuleId());
-		model.addAttribute("approval", approval);
-		
-		List<Deferral> listDefferals = deferralService.listDeferrals();
-		model.addAttribute("deferrals", listDefferals);
-		
-		return "displayDeferrals";
-				
+		redirectAttributes.addFlashAttribute("message", "The decision on application " + id + " has been recorded.");
+		return destination;
 	}
 	
 	
@@ -480,8 +574,16 @@ public class DeferralController {
 			return;
 		}
 		if (hasAuthority(authentication, "ROLE_LECTURER")
-				&& principal.getName().equals(deferral.getLectId())) {
+				&& (principal.getName().equals(deferral.getLectId())
+						|| principal.getName().equals(deferral.getDecisionLecturerId()))) {
 			return;
+		}
+		if (hasAuthority(authentication, "ROLE_LECTURER") && deferral.getGroupId() != null) {
+			com.defermentsystem.domain.ProgrammeApplication application =
+					deferralService.getProgrammeApplication(deferral.getGroupId());
+			if (application != null && principal.getName().equals(application.getCoordinatorId())) {
+				return;
+			}
 		}
 		if (hasAuthority(authentication, "ROLE_USER")
 				&& principal.getName().equals(deferral.getStudentId())) {

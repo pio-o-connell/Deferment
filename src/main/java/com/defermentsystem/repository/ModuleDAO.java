@@ -86,10 +86,20 @@ public interface ModuleDAO {
 	 * This is the method used to count the rows in the table.
 	 */
 	public int countRows();
+
+	public List<Module> listArchivedModules();
+
+	public void setModuleArchived(String moduleId, int crnNumber, boolean archived);
 	
 	/**
 	 * This is the method to list modules a student is registered for
 	 */
 	public List<Module> listModulesByStudentId(String studId);
+
+	/** Updates the name, lecturer and semester of a module identified by its module id and CRN. */
+	public void updateModule(String moduleId, int crnNumber, String name, String lectId, String semesterId);
+
+	/** CRNs are unique, so a module can be identified by CRN alone. */
+	public Module getModuleByCrn(int crnNumber);
 }
 

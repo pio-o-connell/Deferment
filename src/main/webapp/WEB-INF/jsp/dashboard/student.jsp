@@ -1,9 +1,13 @@
 <%@ include file="/WEB-INF/jsp/include.jsp"%>
 
-<h2>Student dashboard</h2>
-<p>Submit a deferral and review only applications associated with your account.</p>
-<ul>
-	<li><a href="<c:url value='/admin/deferral/addModuleDeferralPage1'/>">Submit a module deferral</a></li>
-	<li><a href="<c:url value='/admin/deferral/addProgrammeDeferralPage1'/>">Submit a programme deferral</a></li>
-	<li><a href="<c:url value='/student/applications'/>">My applications</a></li>
-</ul>
+<section class="welcome-panel" aria-labelledby="student-welcome">
+	<h2 id="student-welcome">Welcome, <sec:authentication property="name" /></h2>
+	<p>
+		Submit a deferral application, track its progress and see the decisions made by your lecturers.
+		A completed official deferral form is required with every application.
+	</p>
+	<p>
+		<a class="button" href="<c:url value='/home/downloadForm'/>" download target="_blank">Download the official deferral form</a>
+		<a class="button button-secondary" href="<c:url value='/student/submit'/>">Submit a deferral</a>
+	</p>
+</section>

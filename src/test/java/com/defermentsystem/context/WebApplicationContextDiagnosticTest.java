@@ -55,20 +55,21 @@ public class WebApplicationContextDiagnosticTest {
 			"/WEB-INF/spring-security.xml" };
 
 	private static final String[] CONTROLLER_BEANS = {
-			"deferralController", "homeController", "lecturerController",
-			"loginController", "moduleController", "programmeController",
-			"roleDashboardController", "studentController" };
+			"assignmentController", "deferralAdminController", "deferralController", "homeController",
+			"lecturerController", "loginController", "moduleController", "programmeController",
+			"roleDashboardController", "studentController", "studentPortalController",
+			"userAccountController" };
 
 	private static final String[] SERVICE_BEANS = {
-			"deferralServiceImpl", "lecturerServiceImpl", "moduleServiceImpl",
+			"assignmentServiceImpl", "deferralServiceImpl", "lecturerServiceImpl", "moduleServiceImpl",
 			"programmeServiceImpl", "registrationServiceImpl",
-			"semesterServiceImpl", "studentServiceImpl" };
+			"semesterServiceImpl", "studentServiceImpl", "userAccountServiceImpl" };
 
 	private static final String[] REPOSITORY_BEANS = {
-			"deferralJdbcDaoSupport", "lecturerJdbcDaoSupport",
+			"assignmentJdbcDaoSupport", "deferralJdbcDaoSupport", "lecturerJdbcDaoSupport",
 			"moduleJdbcDaoSupport", "programmeJdbcDaoSupport",
 			"registrationJdbcDaoSupport", "semesterJdbcDaoSupport",
-			"studentJdbcDaoSupport" };
+			"studentJdbcDaoSupport", "userAccountJdbcDaoSupport" };
 
 	private static final String[] ROOT_INFRASTRUCTURE_BEANS = {
 			"dataSource", "transactionManager", "txTemplate", "mailSender", "mail" };
@@ -217,7 +218,7 @@ public class WebApplicationContextDiagnosticTest {
 			assertEquals(body, request.getAttribute("layoutBody"));
 			views++;
 		}
-		assertEquals("All concrete legacy Tiles definitions must be mapped", 45, views);
+		assertEquals("All concrete legacy Tiles definitions must be mapped", 48, views);
 		assertEquals(null, resolver.resolveViewName("nonexistent-view", Locale.ENGLISH));
 		System.out.println("JSP view mappings and layout forwarding: PASS");
 	}

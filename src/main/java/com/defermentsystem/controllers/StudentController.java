@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.defermentsystem.domain.Deferral;
 import com.defermentsystem.domain.Module;
 import com.defermentsystem.domain.Student;
+import com.defermentsystem.exceptions.RecordInUseException;
 import com.defermentsystem.service.DeferralService;
 import com.defermentsystem.service.ModuleService;
 import com.defermentsystem.service.ProgrammeService;
@@ -44,11 +46,17 @@ public class StudentController {
 		
 		
 		@RequestMapping(value="/listall", method = RequestMethod.GET) 
-		public String listAll(ModelMap model) {			
+		public String listAll(@RequestParam(value = "archived", required = false, defaultValue = "false") boolean archived,
+				ModelMap model) {			
 				
 				List<Student> listStudents=studentService.listStudents();
 				model.addAttribute("students", listStudents);
 				model.addAttribute("message", "List of Students");
+				if (archived) {
+					model.addAttribute("students", studentService.listArchivedStudents());
+					model.addAttribute("message", "List of archived students");
+				}
+				model.addAttribute("showArchived", archived);
 			    return "displayStudents";			
 			} 
 		
@@ -104,43 +112,46 @@ public class StudentController {
 		
 		@RequestMapping(value= "/delete/id/{id}", method = RequestMethod.POST)
 		public String deleteStudentById(@PathVariable String id, ModelMap model){
-			Student student = studentService.getStudent(id);
-			studentService.deleteStudent(id);
-			model.addAttribute("message", "Student "+ id + " has been deleted");
-			List<Student> listStudents=studentService.listStudents();
-			model.addAttribute("students", listStudents);
-			return "displayStudents";
-		}
-		
-	
-		@RequestMapping(value= "/modify/id/{id}", method = RequestMethod.GET)
-		public String modifyStudent(@PathVariable String id, ModelMap model){
-			Student studentModify = studentService.getStudent(id);
-			model.addAttribute("message", "The student can now be modified");
-			model.addAttribute("studentId", studentModify.getStudentId());
-			model.addAttribute("firstName", studentModify.getFirstName());
-			model.addAttribute("lastName", studentModify.getLastName());
-			model.addAttribute("email", studentModify.getEmail());
-			model.addAttribute("student", new Student());
-			
-			return "modifyStudentForm";
-		}
-		
-		
-		@RequestMapping(value="/modify/id/{studentId}/lastname/{lastName}", method = RequestMethod.GET)
-		public String displayModifiedStudent(@PathVariable String studentId, @PathVariable String lastName, ModelMap model){
 			try {
-				studentService.updateStudent(studentId, lastName);
-				model.addAttribute("message", "Student "+ studentId+ " has been modified");
-			} catch (Exception e) {
-				model.addAttribute("message", "Modification of student "+ studentId+ " failed");
-				
+				boolean archived = studentService.removeStudent(id);
+				model.addAttribute("message", archived
+						? "Student "+ id + " has deferral applications, so the record has been archived and its history preserved"
+						: "Student "+ id + " has been deleted");
+			} catch (RecordInUseException e) {
+				model.addAttribute("message", e.getMessage());
 			}
 			List<Student> listStudents=studentService.listStudents();
 			model.addAttribute("students", listStudents);
 			return "displayStudents";
 		}
-		
+
+		@RequestMapping(value= "/restore/id/{id}", method = RequestMethod.POST)
+		public String restoreStudent(@PathVariable String id, ModelMap model){
+			studentService.restoreStudent(id);
+			model.addAttribute("message", "Student "+ id + " has been restored");
+			model.addAttribute("students", studentService.listStudents());
+			return "displayStudents";
+		}
+
+		/** Full update of the editable student details, used by the Edit popup. */
+		@RequestMapping(value= "/update", method = RequestMethod.POST)
+		public String updateStudent(@RequestParam("studentId") String studentId,
+				@RequestParam("firstName") String firstName, @RequestParam("lastName") String lastName,
+				@RequestParam("email") String email, ModelMap model){
+			if (firstName.trim().isEmpty() || lastName.trim().isEmpty() || firstName.length() > 20
+					|| lastName.length() > 30 || email.length() > 30) {
+				model.addAttribute("message", "Modification of student "+ studentId+ " failed: check the names (up to 20 and 30 characters) and email (up to 30).");
+			} else {
+				try {
+					studentService.updateStudent(studentId, firstName.trim(), lastName.trim(), email.trim());
+					model.addAttribute("message", "Student "+ studentId+ " has been modified");
+				} catch (Exception e) {
+					model.addAttribute("message", "Modification of student "+ studentId+ " failed");
+				}
+			}
+			model.addAttribute("students", studentService.listStudents());
+			return "displayStudents";
+		}
 		
 	
 		@RequestMapping(value= "/addNew", method = RequestMethod.GET)

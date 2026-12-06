@@ -69,5 +69,10 @@ public interface LecturerDAO {
 	 * This is the method used to count the rows in the table.
 	 */
 	public int countRows();
+
+	public List<Lecturer> listArchivedLecturers();
+
+	/** Archiving also unassigns the lecturer from every module and programme. */
+	public void setLecturerArchived(String lectId, boolean archived);
 }
 

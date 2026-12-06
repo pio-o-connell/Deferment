@@ -85,12 +85,29 @@ public class LecturerJdbcDaoSupport extends JdbcDaoSupport implements LecturerDA
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public List<Lecturer> listLecturers() {
-		String SQL = "select * from lecturer";
+		String SQL = "select * from lecturer where Archived_At is null";
 		List<Lecturer> lecturerList = getJdbcTemplate().query(SQL, 
 						new LecturerMapper());
 		return lecturerList;
 	}
 	
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<Lecturer> listArchivedLecturers() {
+		return getJdbcTemplate().query("select * from lecturer where Archived_At is not null", new LecturerMapper());
+	}
+
+	@Override
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public void setLecturerArchived(String lectId, boolean archived) {
+		getJdbcTemplate().update("update lecturer set Archived_At = ? where Lect_ID = ?",
+				archived ? new java.sql.Timestamp(System.currentTimeMillis()) : null, lectId);
+		if (archived) {
+			getJdbcTemplate().update("update modules set Lect_ID = null where Lect_ID = ?", lectId);
+			getJdbcTemplate().update("update programme set Coord_ID = null where Coord_ID = ?", lectId);
+		}
+	}
+
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public int countRows() {

@@ -47,5 +47,14 @@ public interface ProgrammeService {
 	 * specific Programme.
 	 */
 	public Programme updateProgrammeCoordinator(String progId,String coordinatorId);
+
+	public void updateProgramme(String programmeId, int numYears, int progYear, String coordinatorId);
+
+	public List<Programme> listArchivedProgrammes();
+
+	/** Deletes the programme (all its year records), or archives it when deferral records reference it. */
+	public boolean removeProgramme(String programmeId);
+
+	public void restoreProgramme(String programmeId);
 }
 

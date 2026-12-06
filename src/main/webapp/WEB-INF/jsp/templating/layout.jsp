@@ -6,7 +6,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title><c:out value="${layoutTitle}" /> | Deferment</title>
 	<link href="<c:url value="/resources/css/Group2.css" />" rel="stylesheet">
-</head>
+	<script src="<c:url value="/resources/js/admin.js" />" defer></script></head>
 <body>
 	<div class="site-shell">
 		<jsp:include page="/WEB-INF/jsp/templating/header.jsp" />

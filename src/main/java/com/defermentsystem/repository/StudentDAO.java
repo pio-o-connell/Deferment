@@ -71,5 +71,10 @@ public interface StudentDAO {
 	 * This is the method used to count the rows in the table.
 	 */
 	public int countRows();
+
+	/** Archived students are hidden from lists and selections but kept with their deferral history. */
+	public List<Student> listArchivedStudents();
+
+	public void setStudentArchived(String studId, boolean archived);
 }
 

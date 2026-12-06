@@ -29,7 +29,15 @@
 
 <import resource="views.xml"/>
 
-<bean id="viewResolver" class="org.springframework.web.servlet.view.BeanNameViewResolver"/>
+<bean id="viewResolver" class="org.springframework.web.servlet.view.BeanNameViewResolver">
+	<property name="order" value="0"/>
+</bean>
+<!-- Resolves only redirect: targets; every page view is a named bean in views.xml -->
+<bean id="redirectViewResolver" class="org.springframework.web.servlet.view.UrlBasedViewResolver">
+	<property name="viewClass" value="org.springframework.web.servlet.view.JstlView"/>
+	<property name="viewNames" value="redirect:*"/>
+	<property name="order" value="1"/>
+</bean>
 <bean id="multipartResolver"
         class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
 	

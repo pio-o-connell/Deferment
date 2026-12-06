@@ -44,6 +44,35 @@ public class MailTest {
 		org.junit.Assert.assertTrue(sender.message.getText().contains("Programme ID: PROG1000"));
 	}
 
+	@Test
+	public void lecturerNotificationNamesStudentProgrammeModulesTypeAndDateAndHonoursTestMode() {
+		LecturerNotification notification = new LecturerNotification(
+				new Lecturer("L001", "Ann", "Lee", "ann@example.invalid"), "TEST-001", "Test Student", "PROGRAMME",
+				"PROG1000_Y1", new java.util.Date(0L));
+		notification.getModuleNames().add("Databases");
+		notification.getModuleNames().add("Networks");
+
+		RecordingJavaMailSender sender = new RecordingJavaMailSender();
+		configuredMail(sender, false).sendLecturerNotificationMail(notification);
+		assertEquals("ann@example.invalid", sender.message.getTo()[0]);
+		String text = sender.message.getText();
+		org.junit.Assert.assertTrue(text.contains("Test Student (TEST-001)"));
+		org.junit.Assert.assertTrue(text.contains("Programme deferral"));
+		org.junit.Assert.assertTrue(text.contains("PROG1000_Y1"));
+		org.junit.Assert.assertTrue(text.contains("Databases, Networks"));
+		org.junit.Assert.assertTrue(text.contains("Submitted: 01 Jan 1970"));
+
+		sender = new RecordingJavaMailSender();
+		configuredMail(sender, true).sendLecturerNotificationMail(notification);
+		assertEquals("Test mode must never email real lecturers", TEST_RECIPIENT, sender.message.getTo()[0]);
+
+		sender = new RecordingJavaMailSender();
+		notification = new LecturerNotification(new Lecturer("L002", "Bo", "Kay", " "), "TEST-001", "Test Student",
+				"MODULE", "PROG1000_Y1", null);
+		configuredMail(sender, false).sendLecturerNotificationMail(notification);
+		org.junit.Assert.assertNull("A lecturer without an email address is skipped", sender.message);
+	}
+
 	@Test(expected = MailPreparationException.class)
 	public void testModeRequiresExplicitTestRecipient() {
 		RecordingJavaMailSender sender = new RecordingJavaMailSender();

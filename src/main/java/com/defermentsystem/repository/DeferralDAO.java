@@ -152,5 +152,75 @@ public interface DeferralDAO {
 	 *This is the method to list unapproved deferrals by coordinator
 	 */
 	public List<Deferral> listUnapprovedDeferralsByCoordinatorId(String coordinatorId);
+
+	/**
+	 * Creates a module deferral routed to the module's assigned lecturer. Throws
+	 * AssignmentMissingException when the module has no lecturer.
+	 */
+	int createModuleDeferralGetId(String studentId, String moduleId, int crnNumber, String reason,
+			Integer groupId);
+
+	/**
+	 * Creates one parent programme application and a routed module-level deferral for each
+	 * registered module, returning the module-level identifiers.
+	 */
+	ArrayList<Integer> createProgrammeDeferralGetId(String studentId, String programmeId, String reason);
+
+	/** Records that the supporting document was received for the given module-level deferrals. */
+	void markDocumentReceived(List<Integer> deferralIds, Integer groupId);
+
+	int countActiveModuleDeferrals(String studentId);
+
+	int countActiveProgrammeApplications(String studentId);
+
+	/** Detail queries: rows include readable student, module and lecturer names. */
+	Deferral getDeferralDetail(int id);
+
+	List<Deferral> listDeferralDetails(boolean includeArchived);
+
+	List<Deferral> listDeferralDetailsByStudent(String studentId);
+
+	List<Deferral> listPendingDeferralDetailsByLecturer(String lecturerId);
+
+	List<Deferral> listProcessedDeferralDetailsByLecturer(String lecturerId);
+
+	List<Deferral> listDeferralDetailsByGroup(int groupId);
+
+	com.defermentsystem.domain.ProgrammeApplication getProgrammeApplication(int groupId);
+
+	List<com.defermentsystem.domain.ProgrammeApplication> listProgrammeApplicationsByStudent(String studentId);
+
+	List<com.defermentsystem.domain.ProgrammeApplication> listProgrammeApplicationsByCoordinator(
+			String coordinatorId);
+
+	int withdrawIfPending(int id, String studentId);
+
+	int reassignDeferral(int id, String newLecturerId);
+
+	int updateDeferralReason(int id, String reason);
+
+	int updateDecisionDetails(int id, String approval, String decisionLecturerId, String rejectionReason);
+
+	int archiveDeferral(int id, String archivedBy);
+
+	int restoreDeferral(int id);
+
+	void addHistory(int defId, String eventType, String actor, String previousValue, String newValue,
+			String reason);
+
+	List<com.defermentsystem.domain.DeferralHistory> listHistory(int defId);
+
+	/** Counts deferral records (any state) that reference the given student, module, programme or lecturer. */
+	int countDeferralsReferencingStudent(String studentId);
+
+	int countDeferralsReferencingModule(String moduleId);
+
+	int countDeferralsReferencingProgramme(String programmeId);
+
+	int countDeferralsReferencingLecturer(String lecturerId);
+
+	int updateProgrammeApplicationCoordinator(int groupId, String coordinatorId);
+
+	List<com.defermentsystem.domain.RegistrationChoice> listRegistrationChoices();
 }
 

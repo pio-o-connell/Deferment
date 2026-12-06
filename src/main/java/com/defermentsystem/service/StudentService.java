@@ -64,6 +64,13 @@ public interface StudentService {
 	 * Student table.
 	 */
 	public List<Student> listStudents();
+
+	public List<Student> listArchivedStudents();
+
+	/** Deletes the student, or archives the student when deferral records reference them. Returns true if archived. */
+	public boolean removeStudent(String studId);
+
+	public void restoreStudent(String studId);
 	
 }
 

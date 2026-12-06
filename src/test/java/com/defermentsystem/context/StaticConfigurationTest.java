@@ -78,6 +78,7 @@ public class StaticConfigurationTest {
             beans(child, CHILD, map(
                     "validator", "org.springframework.validation.beanvalidation.LocalValidatorFactoryBean",
                     "viewResolver", "org.springframework.web.servlet.view.BeanNameViewResolver",
+                    "redirectViewResolver", "org.springframework.web.servlet.view.UrlBasedViewResolver",
                     "multipartResolver", "org.springframework.web.multipart.support.StandardServletMultipartResolver",
                     "activeNavigationInterceptor", "com.defermentsystem.web.ActiveNavigationInterceptor"));
             equal("View definitions import (" + CHILD + ")", Collections.singletonList("views.xml"),

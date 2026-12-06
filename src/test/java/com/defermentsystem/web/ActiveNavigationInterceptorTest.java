@@ -24,21 +24,28 @@ public class ActiveNavigationInterceptorTest {
 	public void studentPages() throws Exception {
 		assertEquals("student-dashboard", activeFor("/app", "/app/student/dashboard"));
 		assertEquals("student-applications", activeFor("/app", "/app/student/applications"));
-		assertEquals("module-deferral", activeFor("/app", "/app/admin/deferral/addModuleDeferralPage1"));
-		assertEquals("module-deferral", activeFor("/app", "/app/admin/deferral/addModuleDeferralPage2"));
-		assertEquals("programme-deferral", activeFor("/app", "/app/admin/deferral/addProgrammeDeferralPage1"));
+		assertEquals("student-applications", activeFor("/app", "/app/student/applications/group/3"));
+		assertEquals("student-submit", activeFor("/app", "/app/student/submit"));
+		assertEquals("student-submit", activeFor("/app", "/app/admin/deferral/addModuleDeferralPage1"));
+		assertEquals("student-submit", activeFor("/app", "/app/admin/deferral/addModuleDeferralPage2"));
+		assertEquals("student-submit", activeFor("/app", "/app/admin/deferral/addProgrammeDeferralPage1"));
+		assertEquals("student-profile", activeFor("/app", "/app/student/profile"));
 	}
 
 	@Test
 	public void lecturerPages() throws Exception {
 		assertEquals("lecturer-dashboard", activeFor("", "/lecturer/dashboard"));
 		assertEquals("lecturer-pending", activeFor("", "/lecturer/pending"));
+		assertEquals("lecturer-pending", activeFor("", "/lecturer/applications/group/2"));
 		assertEquals("lecturer-processed", activeFor("", "/lecturer/processed"));
+		assertEquals("lecturer-profile", activeFor("", "/lecturer/profile"));
 	}
 
 	@Test
 	public void administratorPagesIncludingSubPages() throws Exception {
 		assertEquals("admin-dashboard", activeFor("/app", "/app/admin/dashboard"));
+		assertEquals("admin-users", activeFor("/app", "/app/admin/users"));
+		assertEquals("admin-assignments", activeFor("/app", "/app/admin/assignments"));
 		assertEquals("admin-students", activeFor("/app", "/app/admin/student/listall"));
 		assertEquals("admin-students", activeFor("/app", "/app/admin/student/display/id/5"));
 		assertEquals("admin-lecturers", activeFor("/app", "/app/admin/lecturer/addNew"));
@@ -76,10 +83,10 @@ public class ActiveNavigationInterceptorTest {
 	public void headerMarksActiveLinkAccessibly() throws Exception {
 		String header = new String(Files.readAllBytes(
 				Paths.get("src/main/webapp/WEB-INF/jsp/templating/header.jsp")));
-		for (String key : new String[] { "home", "student-dashboard", "student-applications", "module-deferral",
-				"programme-deferral", "lecturer-dashboard", "lecturer-pending", "lecturer-processed",
-				"admin-dashboard", "admin-students", "admin-lecturers", "admin-modules", "admin-programmes",
-				"admin-deferrals" }) {
+		for (String key : new String[] { "home", "student-dashboard", "student-applications", "student-submit",
+				"student-profile", "lecturer-dashboard", "lecturer-pending", "lecturer-processed",
+				"lecturer-profile", "admin-dashboard", "admin-students", "admin-lecturers", "admin-modules",
+				"admin-programmes", "admin-deferrals", "admin-users", "admin-assignments" }) {
 			assertTrue("Missing nav key " + key, header.contains("activeNav eq '" + key + "' ? 'class=\"active\" aria-current=\"page\"'"));
 		}
 	}

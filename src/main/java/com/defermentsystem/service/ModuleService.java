@@ -82,5 +82,16 @@ public interface ModuleService {
 	 * This is the method to list modules a student is registered for
 	 */
 	public List<Module> listModulesByStudentId(String studId);
+
+	public void updateModule(String moduleId, int crnNumber, String name, String lectId, String semesterId);
+
+	public Module getModuleByCrn(int crnNumber);
+
+	public List<Module> listArchivedModules();
+
+	/** Deletes the module, or archives it when deferral records reference it. Returns true if archived. */
+	public boolean removeModule(String moduleId, int crnNumber);
+
+	public void restoreModule(String moduleId, int crnNumber);
 }
 

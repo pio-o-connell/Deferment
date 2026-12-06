@@ -51,24 +51,38 @@ public class ActiveNavigationInterceptor implements HandlerInterceptor {
 			return "home";
 		case "/student/dashboard":
 			return "student-dashboard";
-		case "/student/applications":
-			return "student-applications";
+		case "/student/submit":
+		case "/admin/deferral/addModuleDeferralPage1":
+		case "/admin/deferral/addModuleDeferralPage2":
+		case "/admin/deferral/addProgrammeDeferralPage1":
+		case "/admin/deferral/addProgrammeDeferralPage2":
+			return "student-submit";
+		case "/student/profile":
+			return "student-profile";
 		case "/lecturer/dashboard":
 			return "lecturer-dashboard";
 		case "/lecturer/pending":
 			return "lecturer-pending";
 		case "/lecturer/processed":
 			return "lecturer-processed";
+		case "/lecturer/profile":
+			return "lecturer-profile";
 		case "/admin/dashboard":
 			return "admin-dashboard";
-		case "/admin/deferral/addModuleDeferralPage1":
-		case "/admin/deferral/addModuleDeferralPage2":
-			return "module-deferral";
-		case "/admin/deferral/addProgrammeDeferralPage1":
-		case "/admin/deferral/addProgrammeDeferralPage2":
-			return "programme-deferral";
 		default:
 			break;
+		}
+		if (inSection(p, "/student/applications")) {
+			return "student-applications";
+		}
+		if (inSection(p, "/lecturer/applications")) {
+			return "lecturer-pending";
+		}
+		if (inSection(p, "/admin/users")) {
+			return "admin-users";
+		}
+		if (inSection(p, "/admin/assignments")) {
+			return "admin-assignments";
 		}
 		if (inSection(p, "/admin/student")) {
 			return "admin-students";

@@ -15,29 +15,67 @@ CREATE TABLE IF NOT EXISTS `deferrals` (
   `Module_ID` varchar(10) NOT NULL,
   `Approved` varchar(10) NOT NULL DEFAULT 'False',
   `Decision_Lect_ID` varchar(10) DEFAULT NULL,
-  `Rejection_Reason` varchar(1000) DEFAULT NULL
+  `Rejection_Reason` varchar(1000) DEFAULT NULL,
+  `Application_Type` varchar(10) NOT NULL DEFAULT 'MODULE',
+  `Group_ID` int(11) DEFAULT NULL,
+  `CRN` int(10) DEFAULT NULL,
+  `Reason` varchar(1000) DEFAULT NULL,
+  `Submitted_At` datetime DEFAULT NULL,
+  `Document_Received_At` datetime DEFAULT NULL,
+  `Decision_At` datetime DEFAULT NULL,
+  `Withdrawn_At` datetime DEFAULT NULL,
+  `Archived_At` datetime DEFAULT NULL,
+  `Archived_By` varchar(45) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+CREATE TABLE IF NOT EXISTS `programme_application` (
+  `Group_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `Student_ID` varchar(10) NOT NULL,
+  `Programme_ID` varchar(20) NOT NULL,
+  `Coordinator_ID` varchar(10) DEFAULT NULL,
+  `Reason` varchar(1000) DEFAULT NULL,
+  `Submitted_At` datetime NOT NULL,
+  `Document_Received_At` datetime DEFAULT NULL,
+  PRIMARY KEY (`Group_ID`),
+  KEY `programme_application_student` (`Student_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+CREATE TABLE IF NOT EXISTS `deferral_history` (
+  `History_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `Def_ID` int(11) NOT NULL,
+  `Event_Type` varchar(30) NOT NULL,
+  `Actor` varchar(45) DEFAULT NULL,
+  `Previous_Value` varchar(200) DEFAULT NULL,
+  `New_Value` varchar(200) DEFAULT NULL,
+  `Reason` varchar(1000) DEFAULT NULL,
+  `Created_At` datetime NOT NULL,
+  PRIMARY KEY (`History_ID`),
+  KEY `deferral_history_def` (`Def_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `lecturer` (
   `Lect_ID` varchar(10) NOT NULL,
   `Firstname` varchar(20) NOT NULL,
   `Surname` varchar(30) NOT NULL,
-  `Lecturer_Email` varchar(30) NOT NULL
+  `Lecturer_Email` varchar(30) NOT NULL,
+  `Archived_At` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `modules` (
   `Module_ID` varchar(10) NOT NULL,
   `CRN` int(10) NOT NULL,
   `Name` varchar(45) NOT NULL,
-  `Lect_ID` varchar(20) NOT NULL,
-  `Semester_ID` varchar(20) NOT NULL
+  `Lect_ID` varchar(20) DEFAULT NULL,
+  `Semester_ID` varchar(20) NOT NULL,
+  `Archived_At` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `programme` (
   `Programme_ID` varchar(20) NOT NULL,
   `Num_Years` int(11) NOT NULL,
-  `Coord_ID` varchar(10) NOT NULL,
-  `Prog_Year` int(11) NOT NULL
+  `Coord_ID` varchar(10) DEFAULT NULL,
+  `Prog_Year` int(11) NOT NULL,
+  `Archived_At` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `registration` (
@@ -57,7 +95,8 @@ CREATE TABLE IF NOT EXISTS `student` (
   `Student_ID` varchar(10) NOT NULL,
   `Firstname` varchar(20) NOT NULL,
   `Surname` varchar(30) NOT NULL,
-  `Student_Email` varchar(30) DEFAULT NULL
+  `Student_Email` varchar(30) DEFAULT NULL,
+  `Archived_At` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `users` (
@@ -123,13 +162,13 @@ ALTER TABLE `deferrals`
 
 ALTER TABLE `modules`
   ADD CONSTRAINT `modules_ibfk_1`
-    FOREIGN KEY (`Lect_ID`) REFERENCES `lecturer` (`Lect_ID`) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (`Lect_ID`) REFERENCES `lecturer` (`Lect_ID`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `modules_ibfk_2`
     FOREIGN KEY (`Semester_ID`) REFERENCES `semester` (`Semester_ID`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE `programme`
   ADD CONSTRAINT `programme_ibfk_1`
-    FOREIGN KEY (`Coord_ID`) REFERENCES `lecturer` (`Lect_ID`) ON DELETE CASCADE ON UPDATE CASCADE;
+    FOREIGN KEY (`Coord_ID`) REFERENCES `lecturer` (`Lect_ID`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE `registration`
   ADD CONSTRAINT `registration_ibfk_1`

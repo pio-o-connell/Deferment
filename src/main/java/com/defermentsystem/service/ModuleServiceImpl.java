@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.defermentsystem.domain.Module;
+import com.defermentsystem.exceptions.RecordInUseException;
+import com.defermentsystem.repository.DeferralDAO;
 import com.defermentsystem.repository.ModuleDAO;
 
 @Service
@@ -15,6 +17,8 @@ public class ModuleServiceImpl implements ModuleService {
 
 	@Autowired
 	private ModuleDAO moduleDAO;
+	@Autowired(required = false)
+	private DeferralDAO deferralDAO;
 	
 	@Override
 	public void setModuleDAO(ModuleDAO moduleDAO) {
@@ -37,7 +41,44 @@ public class ModuleServiceImpl implements ModuleService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public void deleteModule(String moduleId, int crnNumber) {
+		if (deferralDAO != null && deferralDAO.countDeferralsReferencingModule(moduleId) > 0) {
+			throw new RecordInUseException("Module " + moduleId
+					+ " has deferral applications. Their decision history must be preserved, so the module cannot be deleted.");
+		}
 		moduleDAO.deleteModule(moduleId, crnNumber);
+	}
+
+	@Override
+	public List<Module> listArchivedModules() {
+		return moduleDAO.listArchivedModules();
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public boolean removeModule(String moduleId, int crnNumber) {
+		if (deferralDAO != null && deferralDAO.countDeferralsReferencingModule(moduleId) > 0) {
+			moduleDAO.setModuleArchived(moduleId, crnNumber, true);
+			return true;
+		}
+		moduleDAO.deleteModule(moduleId, crnNumber);
+		return false;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void restoreModule(String moduleId, int crnNumber) {
+		moduleDAO.setModuleArchived(moduleId, crnNumber, false);
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void updateModule(String moduleId, int crnNumber, String name, String lectId, String semesterId) {
+		moduleDAO.updateModule(moduleId, crnNumber, name, lectId, semesterId);
+	}
+
+	@Override
+	public Module getModuleByCrn(int crnNumber) {
+		return moduleDAO.getModuleByCrn(crnNumber);
 
 	}
 

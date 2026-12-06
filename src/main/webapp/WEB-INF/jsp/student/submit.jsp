@@ -1,0 +1,22 @@
+<%@ include file="/WEB-INF/jsp/include.jsp"%>
+
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:if test="${not empty message}">
+	<div class="notice" role="status"><c:out value="${message}"/></div>
+</c:if>
+
+<h2>Submit a deferral</h2>
+<p>Choose the type of application. You do not need to enter any identifiers: your programme, modules and the
+	responsible lecturers are looked up automatically. A completed official deferral form (PDF) must be uploaded.</p>
+
+<div class="choice-grid">
+	<a class="choice-card" href="${ctx}/admin/deferral/addModuleDeferralPage1">
+		<strong>Module deferral</strong>
+		Defer one of the modules you are currently registered for (maximum of three module deferrals).
+	</a>
+	<a class="choice-card" href="${ctx}/admin/deferral/addProgrammeDeferralPage1">
+		<strong>Programme deferral</strong>
+		Defer your whole programme: every registered module is included in one application (maximum of one).
+	</a>
+</div>
+<p><a href="${ctx}/home/downloadForm" download target="_blank">Download the official deferral form</a></p>

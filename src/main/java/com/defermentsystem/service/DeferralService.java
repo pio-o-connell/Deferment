@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.defermentsystem.domain.Deferral;
+import com.defermentsystem.domain.DeferralHistory;
+import com.defermentsystem.domain.ProgrammeApplication;
 import com.defermentsystem.repository.DeferralDAO;
 
 public interface DeferralService {
@@ -133,6 +135,76 @@ public interface DeferralService {
 	 *This is the method to list unapproved deferrals by coordinator
 	 */
 	public List<Deferral> listUnapprovedDeferralsByCoordinatorId(String coordinatorId);
+
+	/**
+	 * Student submissions: the reason is mandatory, the lecturer is derived from the module assignment and
+	 * the application limits (three module deferrals, one programme deferral) are enforced.
+	 */
+	int submitModuleDeferral(String studentId, String moduleId, int crnNumber, String reason, byte[] document,
+			Path uploadDirectory) throws IOException;
+
+	ArrayList<Integer> submitProgrammeDeferral(String studentId, String programmeId, String reason,
+			byte[] document, Path uploadDirectory) throws IOException;
+
+	/**
+	 * One notification per lecturer assigned to a module of the given just-submitted applications, listing only
+	 * that lecturer's modules. Programme coordinators and other lecturers are not included.
+	 */
+	List<com.defermentsystem.domain.LecturerNotification> listLecturerNotifications(
+			java.util.Collection<Integer> deferralIds);
+
+	/** Administrative creation: routed automatically; no document is uploaded and limits are not applied. */
+	ArrayList<Integer> createAdministrativeDeferral(String studentId, String moduleId, int crnNumber,
+			boolean programmeDeferral, String programmeId, String reason);
+
+	Deferral getDeferralDetail(int id);
+
+	/** Returns the deferral only when the authenticated user may view it; otherwise AccessDeniedException. */
+	Deferral getDeferralForViewer(int id);
+
+	List<Deferral> listDeferralDetails(boolean includeArchived);
+
+	List<Deferral> listDeferralDetailsByStudent(String studentId);
+
+	List<Deferral> listPendingDeferralDetailsByLecturer(String lecturerId);
+
+	List<Deferral> listProcessedDeferralDetailsByLecturer(String lecturerId);
+
+	ProgrammeApplication getProgrammeApplication(int groupId);
+
+	/** Returns the grouped application only to its student, its programme coordinator or an administrator. */
+	ProgrammeApplication getProgrammeApplicationForViewer(int groupId);
+
+	List<ProgrammeApplication> listProgrammeApplicationsByStudent(String studentId);
+
+	List<ProgrammeApplication> listProgrammeApplicationsByCoordinator(String coordinatorId);
+
+	List<DeferralHistory> listHistory(int deferralId);
+
+	/** A student withdraws one of their own pending module applications. */
+	void withdrawDeferral(int id);
+
+	/** A student withdraws the still-pending module records of their own programme application. */
+	void withdrawProgrammeApplication(int groupId);
+
+	/** Administrator only. The pending or decided status is unchanged; the change is recorded in the history. */
+	void reassignDeferral(int id, String newLecturerId, String reason);
+
+	/**
+	 * Administrator only. Corrects the reason and/or the recorded decision. A correction reason is
+	 * mandatory when the decision is changed and the previous decision is preserved in the history.
+	 */
+	void correctDeferral(int id, String reason, String approval, String rejectionReason, String correctionReason);
+
+	/** Administrator only. Controlled deletion: the record is archived, never physically deleted. */
+	void archiveDeferral(int id, String reason);
+
+	void restoreDeferral(int id);
+
+	/** Administrator only: changes the programme coordinator who has oversight of a grouped application. */
+	void reassignProgrammeCoordinator(int groupId, String newCoordinatorId, String reason);
+
+	List<com.defermentsystem.domain.RegistrationChoice> listRegistrationChoices();
 
 }
 

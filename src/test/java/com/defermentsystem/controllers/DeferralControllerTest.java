@@ -12,6 +12,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.security.Principal;
 import java.util.Collections;
+import java.util.List;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -32,11 +34,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.defermentsystem.domain.Deferral;
+import com.defermentsystem.domain.Lecturer;
 import com.defermentsystem.domain.Mail;
 import com.defermentsystem.domain.Module;
 import com.defermentsystem.domain.Student;
 import com.defermentsystem.service.DeferralService;
 import com.defermentsystem.service.ModuleService;
+import com.defermentsystem.service.ProgrammeService;
 import com.defermentsystem.service.StudentService;
 
 public class DeferralControllerTest {
@@ -86,6 +90,7 @@ public class DeferralControllerTest {
 		ReflectionTestUtils.setField(controller, "deferralService", deferrals);
 		ReflectionTestUtils.setField(controller, "studentService", students);
 		ReflectionTestUtils.setField(controller, "moduleService", modules);
+		ReflectionTestUtils.setField(controller, "programmeService", programmeServiceReturning("KCMSD_Y5"));
 		ReflectionTestUtils.setField(controller, "mail", mail);
 		final String root = temporaryFolder.newFolder().getAbsolutePath();
 		ReflectionTestUtils.setField(controller, "servletContext", new MockServletContext() {
@@ -97,19 +102,21 @@ public class DeferralControllerTest {
 		MockMultipartFile document = pdfDocument();
 		Deferral module = new Deferral();
 		module.setStudentId("R0004444");
-		module.setModuleId("Module");
-		module.setProgrammeId("24248");
+		module.setCrn(24248);
+		module.setReason("Illness");
 		ModelMap moduleModel = new ModelMap();
 		assertEquals("displayError", controller.displayModuleDeferralPage2(module, document,
-				new BeanPropertyBindingResult(module, "deferral"), principal("R0004444"), moduleModel));
+				new BeanPropertyBindingResult(module, "deferral"), principal("R0004444"), moduleModel,
+				new RedirectAttributesModelMap()));
 		assertTrue(moduleModel.containsKey("message"));
 
 		Deferral programme = new Deferral();
 		programme.setStudentId("R0004444");
-		programme.setProgrammeId("KCMSD_Y5");
+		programme.setReason("Illness");
 		ModelMap programmeModel = new ModelMap();
 		assertEquals("displayError", controller.displayProgrammeDeferralPage2(programme, document,
-				new BeanPropertyBindingResult(programme, "deferral"), principal("R0004444"), programmeModel));
+				new BeanPropertyBindingResult(programme, "deferral"), principal("R0004444"), programmeModel,
+				new RedirectAttributesModelMap()));
 		assertTrue(programmeModel.containsKey("message"));
 		assertEquals(2, calls[0]);
 		assertFalse(mail.sent);
@@ -137,17 +144,25 @@ public class DeferralControllerTest {
 		ReflectionTestUtils.setField(controller, "deferralService", service);
 		for (Principal principal : new Principal[] { null }) {
 			try {
-				controller.decideDeferral(1, "Rejected", "reason", principal, new ModelMap());
+				controller.decideDeferral(1, "Rejected", "reason", principal, new ModelMap(),
+						new RedirectAttributesModelMap());
 				fail("Expected access denial");
 			} catch (AccessDeniedException expected) {
 				assertEquals(null, decision[0]);
 			}
 		}
-		assertEquals("displayDeferrals", controller.decideDeferral(1, "Rejected", "reason",
-				principal("L001"), new ModelMap()));
+		assertEquals("redirect:/lecturer/pending", controller.decideDeferral(1, "Rejected", "reason",
+				principal("L001"), new ModelMap(), new RedirectAttributesModelMap()));
 		assertEquals("L001", decision[0][1]);
 		assertEquals("Rejected", decision[0][2]);
 		assertEquals("reason", decision[0][3]);
+
+		RedirectAttributesModelMap blankReason = new RedirectAttributesModelMap();
+		decision[0] = null;
+		assertEquals("redirect:/admin/deferral/modify/id/1", controller.decideDeferral(1, "Rejected", "  ",
+				principal("L001"), new ModelMap(), blankReason));
+		assertEquals(null, decision[0]);
+		assertTrue(blankReason.getFlashAttributes().get("message").toString().contains("reason is required"));
 	}
 
 	@Test
@@ -162,6 +177,9 @@ public class DeferralControllerTest {
 				if ("listDeferralsByStudent".equals(method.getName())) {
 					return Collections.singletonList(new Deferral());
 				}
+				if ("listLecturerNotifications".equals(method.getName())) {
+					return Collections.emptyList();
+				}
 				throw new AssertionError("Unexpected call: " + method.getName());
 			}
 		});
@@ -174,6 +192,7 @@ public class DeferralControllerTest {
 		DeferralController controller = new DeferralController();
 		ReflectionTestUtils.setField(controller, "deferralService", deferrals);
 		ReflectionTestUtils.setField(controller, "studentService", students);
+		ReflectionTestUtils.setField(controller, "programmeService", programmeServiceReturning("KCMSD_Y5"));
 		ReflectionTestUtils.setField(controller, "mail", new Mail() {
 			@Override
 			public void sendProgrammeDeferralMail(String name, String id, String programme) {
@@ -188,14 +207,77 @@ public class DeferralControllerTest {
 		});
 		Deferral deferral = new Deferral();
 		deferral.setStudentId("R0004444");
-		deferral.setProgrammeId("KCMSD_Y5");
+		deferral.setReason("Illness");
 		ModelMap model = new ModelMap();
+		RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
 		MockMultipartFile document = pdfDocument();
-		assertEquals("displayDeferrals", controller.displayProgrammeDeferralPage2(deferral, document,
-				new BeanPropertyBindingResult(deferral, "deferral"), principal("R0004444"), model));
+		assertEquals("redirect:/student/applications", controller.displayProgrammeDeferralPage2(deferral, document,
+				new BeanPropertyBindingResult(deferral, "deferral"), principal("R0004444"), model, redirect));
 		assertEquals(1, submissions[0]);
-		assertTrue(model.get("message").toString().contains("saved"));
-		assertTrue(model.get("message").toString().contains("notification"));
+		assertTrue(redirect.getFlashAttributes().get("message").toString().contains("saved"));
+		assertTrue(redirect.getFlashAttributes().get("message").toString().contains("notification"));
+	}
+
+	@Test
+	public void routedLecturersAreNotifiedAndAFailedLecturerEmailDoesNotUndoTheSubmission() throws IOException {
+		final java.util.List<String> notified = new java.util.ArrayList<String>();
+		DeferralService deferrals = proxy(DeferralService.class, new InvocationHandler() {
+			public Object invoke(Object proxy, Method method, Object[] args) {
+				if ("submitProgrammeDeferral".equals(method.getName())) {
+					return new java.util.ArrayList<Integer>(Collections.singletonList(1));
+				}
+				if ("listLecturerNotifications".equals(method.getName())) {
+					return java.util.Arrays.asList(
+							new com.defermentsystem.domain.LecturerNotification(
+									new Lecturer("L001", "Ann", "Lee", "ann@example.test"), "R0004444", "Test Student",
+									"PROGRAMME", "KCMSD_Y5", new java.util.Date()),
+							new com.defermentsystem.domain.LecturerNotification(
+									new Lecturer("L002", "Bo", "Kay", "bo@example.test"), "R0004444", "Test Student",
+									"PROGRAMME", "KCMSD_Y5", new java.util.Date()));
+				}
+				throw new AssertionError("Unexpected call: " + method.getName());
+			}
+		});
+		StudentService students = proxy(StudentService.class, new InvocationHandler() {
+			public Object invoke(Object proxy, Method method, Object[] args) {
+				return new Student("R0004444", "Test", "Student", "test@example.test");
+			}
+		});
+		final String root = temporaryFolder.newFolder().getAbsolutePath();
+		DeferralController controller = new DeferralController();
+		ReflectionTestUtils.setField(controller, "deferralService", deferrals);
+		ReflectionTestUtils.setField(controller, "studentService", students);
+		ReflectionTestUtils.setField(controller, "programmeService", programmeServiceReturning("KCMSD_Y5"));
+		ReflectionTestUtils.setField(controller, "mail", new Mail() {
+			@Override
+			public void sendProgrammeDeferralMail(String name, String id, String programme) {
+			}
+
+			@Override
+			public void sendLecturerNotificationMail(com.defermentsystem.domain.LecturerNotification notification) {
+				String email = notification.getLecturer().getEmail();
+				notified.add(email);
+				if (email.startsWith("ann")) {
+					throw new MailSendException("Controlled SMTP failure");
+				}
+			}
+		});
+		ReflectionTestUtils.setField(controller, "servletContext", new MockServletContext() {
+			@Override
+			public String getRealPath(String path) {
+				return root;
+			}
+		});
+		Deferral deferral = new Deferral();
+		deferral.setStudentId("R0004444");
+		deferral.setReason("Illness");
+		RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+		assertEquals("redirect:/student/applications", controller.displayProgrammeDeferralPage2(deferral,
+				pdfDocument(), new BeanPropertyBindingResult(deferral, "deferral"), principal("R0004444"),
+				new ModelMap(), redirect));
+		assertEquals("Every routed lecturer is attempted even after one failure",
+				java.util.Arrays.asList("ann@example.test", "bo@example.test"), notified);
+		assertTrue(redirect.getFlashAttributes().get("message").toString().contains("lecturer notification"));
 	}
 
 	@Test
@@ -217,6 +299,8 @@ public class DeferralControllerTest {
 		DeferralController controller = new DeferralController();
 		ReflectionTestUtils.setField(controller, "deferralService", deferrals);
 		ReflectionTestUtils.setField(controller, "studentService", students);
+		ReflectionTestUtils.setField(controller, "programmeService", programmeServiceReturning("KCMSD_Y5"));
+		ReflectionTestUtils.setField(controller, "moduleService", moduleServiceStub());
 		ReflectionTestUtils.setField(controller, "mail", new RecordingMail());
 		ReflectionTestUtils.setField(controller, "servletContext", new MockServletContext() {
 			@Override
@@ -226,13 +310,14 @@ public class DeferralControllerTest {
 		});
 		Deferral deferral = new Deferral();
 		deferral.setStudentId("R0004444");
-		deferral.setProgrammeId("KCMSD_Y5");
+		deferral.setReason("Illness");
 		ModelMap model = new ModelMap();
 		MockMultipartFile spoofedPdf = new MockMultipartFile("file", "form.pdf",
 				"application/pdf", "not a PDF".getBytes(StandardCharsets.US_ASCII));
 
-		assertEquals("displayError", controller.displayProgrammeDeferralPage2(deferral, spoofedPdf,
-				new BeanPropertyBindingResult(deferral, "deferral"), principal("R0004444"), model));
+		assertEquals("newProgrammeDeferralPage2", controller.displayProgrammeDeferralPage2(deferral, spoofedPdf,
+				new BeanPropertyBindingResult(deferral, "deferral"), principal("R0004444"), model,
+				new RedirectAttributesModelMap()));
 		assertEquals(0, submissions[0]);
 	}
 
@@ -257,7 +342,8 @@ public class DeferralControllerTest {
 				if ("getDeferral".equals(method.getName())) {
 					return new Deferral(1, "R0004444", "L001", "KCMSD_Y5", "COMP8040");
 				}
-				if ("listDeferrals".equals(method.getName()) || "listDeferralsByStudent".equals(method.getName())) {
+				if ("listDeferrals".equals(method.getName()) || "listDeferralsByStudent".equals(method.getName())
+						|| "listLecturerNotifications".equals(method.getName())) {
 					return Collections.emptyList();
 				}
 				throw new AssertionError("Unexpected call: " + method.getName());
@@ -268,16 +354,13 @@ public class DeferralControllerTest {
 				return new Student("R0004444", "Test", "Student", "test@example.test");
 			}
 		});
-		ModuleService modules = proxy(ModuleService.class, new InvocationHandler() {
-			public Object invoke(Object proxy, Method method, Object[] args) {
-				return new Module("COMP8040", 24248, "Module", "L001", "S1");
-			}
-		});
+		ModuleService modules = moduleServiceStub();
 		final String root = temporaryFolder.newFolder().getAbsolutePath();
 		DeferralController controller = new DeferralController();
 		ReflectionTestUtils.setField(controller, "deferralService", deferrals);
 		ReflectionTestUtils.setField(controller, "studentService", students);
 		ReflectionTestUtils.setField(controller, "moduleService", modules);
+		ReflectionTestUtils.setField(controller, "programmeService", programmeServiceReturning("KCMSD_Y5"));
 		ReflectionTestUtils.setField(controller, "mail", new RecordingMail());
 		ReflectionTestUtils.setField(controller, "servletContext", new MockServletContext() {
 			@Override
@@ -289,25 +372,25 @@ public class DeferralControllerTest {
 		resolver.setPrefix("/WEB-INF/jsp/");
 		resolver.setSuffix(".jsp");
 		MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).setViewResolvers(resolver).build();
-		assertEquals(200, mvc.perform(multipart("/admin/deferral/addModuleDeferralPage2")
+		assertEquals(302, mvc.perform(multipart("/admin/deferral/addModuleDeferralPage2")
 				.file(pdfDocument())
-				.param("studentId", "R0004444").param("moduleId", "Module").param("programmeId", "24248")
+				.param("studentId", "R0004444").param("crn", "24248").param("reason", "Illness")
 				.principal(principal("R0004444")))
 				.andReturn().getResponse().getStatus());
 		assertEquals(1, submissions[0]);
-		assertEquals("displayDeferrals", mvc.perform(multipart("/admin/deferral/addProgrammeDeferralPage2")
+		assertEquals("redirect:/student/applications", mvc.perform(multipart("/admin/deferral/addProgrammeDeferralPage2")
 				.file(pdfDocument(5242880))
-				.param("studentId", "R0004444").param("programmeId", "KCMSD_Y5")
+				.param("studentId", "R0004444").param("reason", "Illness")
 				.principal(principal("R0004444")))
 				.andReturn().getModelAndView().getViewName());
 		assertEquals(2, submissions[0]);
-		assertEquals("displayError", mvc.perform(multipart("/admin/deferral/addModuleDeferralPage2")
+		assertEquals("newModuleDeferralPage2", mvc.perform(multipart("/admin/deferral/addModuleDeferralPage2")
 				.file(pdfDocument(5242881))
-				.param("studentId", "R0004444").param("moduleId", "Module").param("programmeId", "24248")
+				.param("studentId", "R0004444").param("crn", "24248").param("reason", "Illness")
 				.principal(principal("R0004444")))
 				.andReturn().getModelAndView().getViewName());
 		assertEquals(2, submissions[0]);
-		assertEquals(200, mvc.perform(post("/admin/deferral/modify/id/1/decision")
+		assertEquals(302, mvc.perform(post("/admin/deferral/modify/id/1/decision")
 				.principal(principal("L001")).param("approval", "Rejected").param("rejectionReason", "reason"))
 				.andReturn().getResponse().getStatus());
 		assertEquals(1, decisions[0]);
@@ -316,6 +399,74 @@ public class DeferralControllerTest {
 		assertEquals(404, mvc.perform(get("/admin/deferral/listall/COMP8040/R0004444"))
 				.andReturn().getResponse().getStatus());
 		assertEquals(1, decisions[0]);
+	}
+
+	@Test
+	public void submittedFormFieldsCannotSetLecturerAssignmentOrDecision() throws Exception {
+		final Object[][] submitted = new Object[1][];
+		DeferralService deferrals = proxy(DeferralService.class, new InvocationHandler() {
+			public Object invoke(Object proxy, Method method, Object[] args) {
+				if ("submitModuleDeferral".equals(method.getName())) {
+					submitted[0] = args;
+					return 1;
+				}
+				if ("listLecturerNotifications".equals(method.getName())) {
+					return Collections.emptyList();
+				}
+				throw new AssertionError("Unexpected call: " + method.getName());
+			}
+		});
+		StudentService students = proxy(StudentService.class, new InvocationHandler() {
+			public Object invoke(Object proxy, Method method, Object[] args) {
+				return new Student("R0004444", "Test", "Student", "test@example.test");
+			}
+		});
+		final String root = temporaryFolder.newFolder().getAbsolutePath();
+		DeferralController controller = new DeferralController();
+		ReflectionTestUtils.setField(controller, "deferralService", deferrals);
+		ReflectionTestUtils.setField(controller, "studentService", students);
+		ReflectionTestUtils.setField(controller, "moduleService", moduleServiceStub());
+		ReflectionTestUtils.setField(controller, "mail", new RecordingMail());
+		ReflectionTestUtils.setField(controller, "servletContext", new MockServletContext() {
+			@Override
+			public String getRealPath(String path) {
+				return root;
+			}
+		});
+		MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+		mvc.perform(multipart("/admin/deferral/addModuleDeferralPage2").file(pdfDocument())
+				.param("studentId", "R0004444").param("crn", "24248").param("reason", "Illness")
+				.param("lectId", "L003").param("approval", "True").param("decisionLecturerId", "L003")
+				.principal(principal("R0004444")));
+		assertEquals("R0004444", submitted[0][0]);
+		assertEquals("Illness", submitted[0][3]);
+		org.springframework.web.bind.WebDataBinder binder = new org.springframework.web.bind.WebDataBinder(new Deferral(), "deferral");
+		controller.restrictBoundFields(binder);
+		assertFalse(java.util.Arrays.asList(binder.getAllowedFields()).contains("lectId"));
+		assertFalse(java.util.Arrays.asList(binder.getAllowedFields()).contains("approval"));
+		assertFalse(java.util.Arrays.asList(binder.getAllowedFields()).contains("decisionLecturerId"));
+	}
+
+	private ModuleService moduleServiceStub() {
+		return proxy(ModuleService.class, new InvocationHandler() {
+			public Object invoke(Object proxy, Method method, Object[] args) {
+				if (List.class.isAssignableFrom(method.getReturnType())) {
+					return Collections.emptyList();
+				}
+				return new Module("COMP8040", 24248, "Module", "L001", "S1");
+			}
+		});
+	}
+
+	private ProgrammeService programmeServiceReturning(final String programmeId) {
+		return proxy(ProgrammeService.class, new InvocationHandler() {
+			public Object invoke(Object proxy, Method method, Object[] args) {
+				if ("getStudentProgrammeId".equals(method.getName())) {
+					return programmeId;
+				}
+				throw new AssertionError("Unexpected call: " + method.getName());
+			}
+		});
 	}
 
 	private Principal principal(final String username) {

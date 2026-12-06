@@ -94,9 +94,10 @@ public class ModuleJdbcDaoSupport extends JdbcDaoSupport implements ModuleDAO {
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public List<Module> listStudentModules(String studId) {
 		List<Module> modules;
-		String SQL="SELECT * from modules"
+		String SQL="SELECT modules.* from modules"
 				+ " JOIN registration on registration.CRN=modules.CRN"
-				+ " AND registration.Student_ID=?";
+				+ " AND registration.Student_ID=?"
+				+ " AND modules.Archived_At is null";
 		modules = getJdbcTemplate().query(SQL, new Object[] {studId}, new ModuleMapper());
 		
 		return modules;
@@ -106,10 +107,23 @@ public class ModuleJdbcDaoSupport extends JdbcDaoSupport implements ModuleDAO {
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public List<Module> listModules() {
-		String SQL = "select * from modules";
+		String SQL = "select * from modules where Archived_At is null";
 		List<Module> moduleList = getJdbcTemplate().query(SQL, 
 						new ModuleMapper());
 		return moduleList;
+	}
+
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<Module> listArchivedModules() {
+		return getJdbcTemplate().query("select * from modules where Archived_At is not null", new ModuleMapper());
+	}
+
+	@Override
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public void setModuleArchived(String moduleId, int crnNumber, boolean archived) {
+		getJdbcTemplate().update("update modules set Archived_At = ? where Module_ID = ? and CRN = ?",
+				archived ? new java.sql.Timestamp(System.currentTimeMillis()) : null, moduleId, crnNumber);
 	}
 	
 	@SuppressWarnings("unchecked")
@@ -158,6 +172,20 @@ public class ModuleJdbcDaoSupport extends JdbcDaoSupport implements ModuleDAO {
 		
 	}
 
+
+	@Override
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public void updateModule(String moduleId, int crnNumber, String name, String lectId, String semesterId) {
+		String SQL = "update modules set Name = ?, Lect_ID = ?, Semester_ID = ? where Module_ID = ? and CRN = ?";
+		getJdbcTemplate().update(SQL, name, lectId, semesterId, moduleId, crnNumber);
+	}
+
+	@SuppressWarnings("unchecked")
+	@Override
+	public Module getModuleByCrn(int crnNumber) {
+		return (Module) getJdbcTemplate().queryForObject("select * from modules where CRN = ?",
+				new Object[] { crnNumber }, new ModuleMapper());
+	}
 
 	@Override
 	public List<Module> listModulesByLecturer(String lectId) {

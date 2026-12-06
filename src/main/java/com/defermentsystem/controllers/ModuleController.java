@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.defermentsystem.domain.Deferral;
 import com.defermentsystem.domain.Lecturer;
 import com.defermentsystem.domain.Module;
+import com.defermentsystem.exceptions.RecordInUseException;
 import com.defermentsystem.service.DeferralService;
 import com.defermentsystem.service.LecturerService;
 import com.defermentsystem.service.ModuleService;
@@ -40,12 +42,15 @@ public class ModuleController {
 	private ServletContext servletContext;
 	
 	@RequestMapping(value="/listall",method=RequestMethod.GET)
-	public String listAll(ModelMap model){
-		List<Module> listModules = moduleService.listModules();
+	public String listAll(@RequestParam(value = "archived", required = false, defaultValue = "false") boolean archived,
+			ModelMap model){
+		List<Module> listModules = archived ? moduleService.listArchivedModules() : moduleService.listModules();
+		model.addAttribute("showArchived", archived);
 		model.addAttribute("modules",listModules);
 		Date date = new java.util.Date();
 		model.addAttribute("now", date);
 		model.addAttribute("message", "List of modules");
+		addSelectionLists(model);
 		return "displayModules";
 	}
 	
@@ -79,6 +84,7 @@ public class ModuleController {
 		List<Module> listModules = moduleService.listStudentModules(studentId);
 		model.addAttribute("modules", listModules);
 		model.addAttribute("now", date);
+		addSelectionLists(model);
 		return "displayModulesByStudentId";
 
 	}
@@ -109,7 +115,9 @@ public class ModuleController {
 		model.addAttribute("lectId",newModule.getLectId());
 		model.addAttribute("semesterId",newModule.getSemesterId());
 		try {
-			moduleService.createModule(newModule.getModuleId(), newModule.getCrnNumber(), newModule.getName(), newModule.getLectId(),newModule.getSemesterId());
+			moduleService.createModule(newModule.getModuleId(), newModule.getCrnNumber(), newModule.getName(),
+					newModule.getLectId() == null || newModule.getLectId().isEmpty() ? null : newModule.getLectId(),
+					newModule.getSemesterId());
 			model.addAttribute("message", "Module "+ newModule.getModuleId() + " with CRN "+ newModule.getCrnNumber()+
 					" has been added");
 			List<Module> listModules = moduleService.listModules();
@@ -119,7 +127,7 @@ public class ModuleController {
 			model.addAttribute("modules", moduleService.listModules());
 			
 		}
-		
+		addSelectionLists(model);
 		return "displayModules";
 	} 
 	
@@ -129,44 +137,61 @@ public class ModuleController {
 	@RequestMapping(value= "/delete/id/{moduleId}/crn/{crnNumber}", method = RequestMethod.POST)
 	public String deleteModuleByIdByCRN(@PathVariable String moduleId ,@PathVariable int crnNumber, ModelMap model)
 	{
-		moduleService.deleteModule(moduleId, crnNumber);
-		model.addAttribute("message", "Module "+ moduleId + " with CRN "+ crnNumber+
-				" has been deleted");
+		try {
+			boolean archived = moduleService.removeModule(moduleId, crnNumber);
+			model.addAttribute("message", archived
+					? "Module "+ moduleId + " has deferral applications, so it has been archived and its history preserved"
+					: "Module "+ moduleId + " with CRN "+ crnNumber+ " has been deleted");
+		} catch (RecordInUseException e) {
+			model.addAttribute("message", e.getMessage());
+		}
 		List<Module> listModules = moduleService.listModules();
 		model.addAttribute("modules",listModules);
+		addSelectionLists(model);
 		return "displayModules";
 		
 		}
-	
-	
-	@RequestMapping(value="/modify/id/{moduleId}/crn/{crnNumber}", method = RequestMethod.GET)
-	public String updateModuleName(@PathVariable String moduleId ,@PathVariable int crnNumber,ModelMap model){
-		Module moduleModify = moduleService.getModule(moduleId, crnNumber);
-		model.addAttribute("message", "The module's name can now be modified");
-		model.addAttribute("moduleId",moduleModify.getModuleId());
-		model.addAttribute("crnNumber",moduleModify.getCrnNumber());
-		model.addAttribute("name",moduleModify.getName());
-		model.addAttribute("lectId",moduleModify.getLectId());
-		model.addAttribute("semesterId",moduleModify.getSemesterId());
-		model.addAttribute("module", new Module());
-		return "modifyModule";
-	}
-	
-	
-	@RequestMapping(value="/modify/id/{moduleId}/crn/{crnNumber}/name/{name}", method = RequestMethod.GET)
-	public String updateModuleResult(@PathVariable String moduleId,@PathVariable int crnNumber, @PathVariable String name, ModelMap model){
-		try {
-			moduleService.updateModuleName(moduleId, crnNumber, name);
-			model.addAttribute("message", "Module "+ moduleId+ " has been modified");
-		} catch (Exception e) {
-			model.addAttribute("message", "Modification of module "+ moduleId+ " has failed");
-			
-		}
-		List<Module> listModules = moduleService.listModules();
-		model.addAttribute("modules",listModules);
+
+	@RequestMapping(value= "/restore/id/{moduleId}/crn/{crnNumber}", method = RequestMethod.POST)
+	public String restoreModule(@PathVariable String moduleId ,@PathVariable int crnNumber, ModelMap model)
+	{
+		moduleService.restoreModule(moduleId, crnNumber);
+		model.addAttribute("message", "Module "+ moduleId + " has been restored. Check its lecturer on the Assignments screen");
+		model.addAttribute("modules", moduleService.listModules());
+		addSelectionLists(model);
 		return "displayModules";
 	}
 
+	/** Full update of a module's editable details (name, lecturer, semester), used by the Edit popup. */
+	@RequestMapping(value = "/update", method = RequestMethod.POST)
+	public String updateModule(@RequestParam("moduleId") String moduleId, @RequestParam("crnNumber") int crnNumber,
+			@RequestParam("name") String name,
+			@RequestParam(value = "lectId", required = false) String lectId,
+			@RequestParam("semesterId") String semesterId, ModelMap model) {
+		String trimmed = name.trim();
+		if (trimmed.length() < 2 || trimmed.length() > 45) {
+			model.addAttribute("message", "Modification of module " + moduleId
+					+ " failed: the name must be 2 to 45 characters.");
+		} else {
+			try {
+				moduleService.updateModule(moduleId, crnNumber, trimmed,
+						lectId == null || lectId.isEmpty() ? null : lectId, semesterId);
+				model.addAttribute("message", "Module " + moduleId + " has been modified");
+			} catch (Exception e) {
+				model.addAttribute("message", "Modification of module " + moduleId + " has failed");
+			}
+		}
+		model.addAttribute("modules", moduleService.listModules());
+		addSelectionLists(model);
+		return "displayModules";
+	}
+
+	private void addSelectionLists(ModelMap model) {
+		model.addAttribute("lecturers", lecturerService.listLecturers());
+		model.addAttribute("semesters", semesterService.listSemesters());
+	}
+	
+	
 
 	
 	

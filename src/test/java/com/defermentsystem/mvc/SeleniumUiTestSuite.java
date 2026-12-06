@@ -6,12 +6,14 @@ import org.junit.runners.Suite;
 
 @RunWith(SeleniumUiTestSuite.ProgressSuite.class)
 @Suite.SuiteClasses({
+		AdminWorkflowUiTest.class,
 		DeferralTest.class,
 		LecturerTest.class,
 		LoginTest.class,
 		ModuleTest.class,
 		NavActiveUnderlineUiTest.class,
 		ProgrammeTest.class,
+		RoleWorkflowUiTest.class,
 		StudentSeleniumTest.class
 })
 public class SeleniumUiTestSuite {

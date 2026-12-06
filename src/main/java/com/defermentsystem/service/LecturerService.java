@@ -59,5 +59,15 @@ public interface LecturerService {
 	 * Lecturer table.
 	 */
 	public List<Lecturer> listLecturers();
+
+	public List<Lecturer> listArchivedLecturers();
+
+	/**
+	 * Deletes the lecturer, or archives the lecturer when deferral records reference them. Either way the lecturer
+	 * is unassigned from modules and programmes. Returns true if archived.
+	 */
+	public boolean removeLecturer(String lectId);
+
+	public void restoreLecturer(String lectId);
 }
 

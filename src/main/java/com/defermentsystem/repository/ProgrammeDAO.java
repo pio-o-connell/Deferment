@@ -57,5 +57,13 @@ public interface ProgrammeDAO {
 	 * This is the method used to count the rows in the table.
 	 */
 	public int countRows();
+
+	public List<Programme> listArchivedProgrammes();
+
+	/** Archives or restores every year record of the programme code (for example KCLDC_Y1..KCLDC_Y4). */
+	public void setProgrammeArchived(String programmeId, boolean archived);
+
+	/** Updates the editable details of a programme record. */
+	public void updateProgramme(String programmeId, int numYears, int progYear, String coordinatorId);
 }
 

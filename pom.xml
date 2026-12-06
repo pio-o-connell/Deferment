@@ -16,7 +16,7 @@
     <deferment.ui.baseUrl>http://localhost:8080/SpringWebProject</deferment.ui.baseUrl>
     <selenium.headless>true</selenium.headless>
     <!-- Keep the six browser tests separate from the normal test run. -->
-    <ui.tests.exclude>%regex[.*mvc.(Deferral|Lecturer|Login|Module|NavActiveUnderlineUi|Programme|StudentSelenium)Test.*]</ui.tests.exclude>
+    <ui.tests.exclude>%regex[.*mvc.(AdminWorkflowUi|Deferral|Lecturer|Login|Module|NavActiveUnderlineUi|Programme|RoleWorkflowUi|StudentSelenium)Test.*]</ui.tests.exclude>
 </properties>
 
 <dependencyManagement>

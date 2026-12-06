@@ -99,11 +99,11 @@ public class LecturerTest {
 	public void testModifyLecturer() throws Exception {
 		UiLogin.loginAs(driver, baseUrl, "ADMIN");
 		driver.get(baseUrl + "/admin/lecturer/listall");
-		driver.findElement(By.linkText("Modify")).click();
-		driver.findElement(By.id("lastName")).clear();
-		driver.findElement(By.id("lastName")).sendKeys("Walsh");
-		driver.findElement(By.id("modify")).click();
-		new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/lastname/"));
+		driver.findElement(By.xpath("//table[@id='lecturerTable']/tbody/tr[1]//button[normalize-space()='Edit']")).click();
+		driver.findElement(By.cssSelector("#editLecturer input[name='lastName']")).clear();
+		driver.findElement(By.cssSelector("#editLecturer input[name='lastName']")).sendKeys("Walsh");
+		driver.findElement(By.cssSelector("#editLecturer button[type='submit']")).click();
+		new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/admin/lecturer/update"));
 
 		Lecturer actualLecturer= lecturerDAO.getLecturer("L001");
 

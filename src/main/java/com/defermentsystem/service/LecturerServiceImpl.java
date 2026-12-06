@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.defermentsystem.domain.Lecturer;
+import com.defermentsystem.exceptions.RecordInUseException;
+import com.defermentsystem.repository.DeferralDAO;
 import com.defermentsystem.repository.LecturerDAO;
 
 @Service
@@ -15,6 +17,8 @@ public class LecturerServiceImpl implements LecturerService {
 
 	@Autowired
 	private LecturerDAO lecturerDAO;
+	@Autowired(required = false)
+	private DeferralDAO deferralDAO;
 	
 	@Override
 	public void setLecturerDAO(LecturerDAO lecturerDAO) {
@@ -44,8 +48,34 @@ public class LecturerServiceImpl implements LecturerService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public void deleteLecturer(String lectId) {
+		if (deferralDAO != null && deferralDAO.countDeferralsReferencingLecturer(lectId) > 0) {
+			throw new RecordInUseException("Lecturer " + lectId
+					+ " is referenced by deferral applications or decisions. The history must be preserved, "
+					+ "so the lecturer cannot be deleted. Reassign the applications first.");
+		}
 		lecturerDAO.deleteLecturer(lectId);
+	}
 
+	@Override
+	public List<Lecturer> listArchivedLecturers() {
+		return lecturerDAO.listArchivedLecturers();
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public boolean removeLecturer(String lectId) {
+		if (deferralDAO != null && deferralDAO.countDeferralsReferencingLecturer(lectId) > 0) {
+			lecturerDAO.setLecturerArchived(lectId, true);
+			return true;
+		}
+		lecturerDAO.deleteLecturer(lectId);
+		return false;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void restoreLecturer(String lectId) {
+		lecturerDAO.setLecturerArchived(lectId, false);
 	}
 
 	@Override

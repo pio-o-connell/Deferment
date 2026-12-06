@@ -275,9 +275,18 @@ public class DeferralTransactionTest {
 
 		int secondId = dao.createDeferralGetId("R0004444", "L001", "KCMSD_Y5", "COMP8040");
 		setAuthentication("L001", "ROLE_LECTURER");
-		service.decideDeferral(secondId, "L001", "Rejected", "");
-		assertEquals(null, dao.getDeferral(secondId).getRejectionReason());
+		service.decideDeferral(secondId, "L001", "Rejected", "Incomplete form");
+		assertEquals("Incomplete form", dao.getDeferral(secondId).getRejectionReason());
 		assertTrue(dao.getDeferral(secondId).getApproval().equals("Rejected"));
+
+		int thirdId = dao.createDeferralGetId("R0004444", "L001", "KCMSD_Y5", "COMP8038");
+		try {
+			service.decideDeferral(thirdId, "L001", "Rejected", "  ");
+			fail("A rejection needs a reason");
+		} catch (InvalidDeferralStateException expected) {
+			assertTrue(expected.getMessage().contains("reason is required"));
+			assertEquals("False", dao.getDeferral(thirdId).getApproval());
+		}
 	}
 
 	@Test
@@ -345,7 +354,7 @@ public class DeferralTransactionTest {
 				start.await();
 				setAuthentication("L001", "ROLE_LECTURER");
 				try {
-					service.decideDeferral(id, "L001", decision);
+					service.decideDeferral(id, "L001", decision, "Rejected".equals(decision) ? "reason" : null);
 					return true;
 				} catch (InvalidDeferralStateException | DataAccessException expected) {
 					return false;

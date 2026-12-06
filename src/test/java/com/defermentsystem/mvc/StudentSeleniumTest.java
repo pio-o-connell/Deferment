@@ -63,6 +63,14 @@ public class StudentSeleniumTest {
 		 driver.get(baseUrl + "/admin/student/addNew");
 	 }
 
+	 private void editFirstStudentLastName(String lastName) {
+		 driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr[1]//button[normalize-space()='Edit']")).click();
+		 driver.findElement(By.cssSelector("#editStudent input[name='lastName']")).clear();
+		 driver.findElement(By.cssSelector("#editStudent input[name='lastName']")).sendKeys(lastName);
+		 driver.findElement(By.cssSelector("#editStudent button[type='submit']")).click();
+		 new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/admin/student/update"));
+	 }
+
 	 private void clickDeleteStudentLink() {
 		 driver.findElement(By.linkText("Delete student")).click();
 	 }
@@ -325,11 +333,7 @@ public class StudentSeleniumTest {
 		 assertEquals(studentDAO.getStudent(idModify).getEmail(),
 				 driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td[4]/h3")).getText());
 		 Thread.sleep(1000);
-		 driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td[5]/a")).click();
-		 driver.findElement(By.id("lastName")).clear();
-		 driver.findElement(By.id("lastName")).sendKeys("Walsh");
-		 driver.findElement(By.id("modify")).click();
-		 new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/lastname/"));
+		 editFirstStudentLastName("Walsh");
 		 Thread.sleep(1000);
 		 assertEquals("Students List | Deferment", driver.getTitle());
 		 assertEquals("Student "+idModify+" has been modified", driver.findElement(By.cssSelector(".page-body h4")).getText());
@@ -361,23 +365,19 @@ public class StudentSeleniumTest {
 		 assertEquals(studentDAO.getStudent(idModify).getEmail(),
 				 driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td[4]/h3")).getText());
 		 Thread.sleep(1000);
-		 driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td[5]/a")).click();
-		 driver.findElement(By.id("lastName")).clear();
-		 driver.findElement(By.id("lastName")).sendKeys("O'donoghuefdghjfghjfghjfdghjdgfdjgfdjfghjfghfdghjfdjjh");
-		 driver.findElement(By.id("modify")).click();
-		 new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/lastname/"));
-		 Thread.sleep(1000);
+		 //the Edit popup limits the last name to 30 characters, so an over-long entry is truncated in the browser
+		 driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr[1]//button[normalize-space()='Edit']")).click();
+		 driver.findElement(By.cssSelector("#editStudent input[name='lastName']")).clear();
+		 driver.findElement(By.cssSelector("#editStudent input[name='lastName']"))
+				 .sendKeys("O'donoghuefdghjfghjfghjfdghjdgfdjgfdjfghjfghfdghjfdjjh");
+		 assertEquals(30, driver.findElement(By.cssSelector("#editStudent input[name='lastName']"))
+				 .getAttribute("value").length());
+		 driver.findElement(By.cssSelector("#editStudent button[type='submit']")).click();
+		 new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/admin/student/update"));
 		 assertEquals("Students List | Deferment", driver.getTitle());
-		 assertEquals("Modification of student "+idModify+" failed", driver.findElement(By.cssSelector(".page-body h4")).getText());
 		 assertEquals(idModify, driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td/a")).getText());
-		 Thread.sleep(1000);
-		 
-		 //checking that unchanged last name is displayed on screen
-		 assertEquals(originalLastname, driver.findElement(By.xpath("//table[@id='studentTable']/tbody/tr/td[3]/h3")).getText());
-		 //checking that original last name is still in DB
-		 assertEquals(originalLastname, studentDAO.getStudent(idModify).getLastName());
-		  
-	 
+		 assertTrue(studentDAO.getStudent(idModify).getLastName().length() <= 30);
+		 assertFalse(originalLastname.equals(studentDAO.getStudent(idModify).getLastName()));
 	 }
 	 
 	 

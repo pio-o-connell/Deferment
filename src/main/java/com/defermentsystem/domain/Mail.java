@@ -48,11 +48,41 @@ public class Mail implements MailService {
 		
 	}
 
+	@Override
+	public void sendLecturerNotificationMail(LecturerNotification notification) {
+		Lecturer lecturer = notification.getLecturer();
+		String email = lecturer.getEmail();
+		if (email == null || email.trim().isEmpty()) {
+			return;
+		}
+		boolean programme = "PROGRAMME".equals(notification.getApplicationType());
+		String submitted = notification.getSubmittedAt() == null ? "today"
+				: new java.text.SimpleDateFormat("dd MMM yyyy HH:mm").format(notification.getSubmittedAt());
+		SimpleMailMessage message = createMessage(testMode ? null : email.trim());
+		message.setSubject("New " + (programme ? "programme" : "module") + " deferral application for your review");
+		message.setText("Dear " + lecturer.getFirstName() + " " + lecturer.getLastName() + ",\n\n"
+				+ "A deferral application including " + (notification.getModuleNames().size() == 1
+						? "a module" : "modules") + " you are assigned to has been submitted.\n\n"
+				+ "Student: " + notification.getStudentName() + " (" + notification.getStudentId() + ")\n"
+				+ "Deferral type: " + (programme ? "Programme deferral" : "Module deferral") + "\n"
+				+ "Programme: " + notification.getProgrammeId() + "\n"
+				+ "Your module" + (notification.getModuleNames().size() == 1 ? "" : "s") + ": "
+				+ String.join(", ", notification.getModuleNames()) + "\n"
+				+ "Submitted: " + submitted + "\n\n"
+				+ "Please sign in to the Deferment system to review it.");
+		mailSender.send(message);
+	}
+
 	private SimpleMailMessage createMessage() {
+		return createMessage(null);
+	}
+
+	/** A null recipient means the admissions address; in test mode every message goes to the test recipient. */
+	private SimpleMailMessage createMessage(String lecturerRecipient) {
 		if (fromAddress == null || fromAddress.trim().isEmpty()) {
 			throw new MailPreparationException("SMTP sender address is not configured.");
 		}
-		String recipient = testMode ? testRecipient : admissionsAddress;
+		String recipient = testMode ? testRecipient : (lecturerRecipient != null ? lecturerRecipient : admissionsAddress);
 		if (recipient == null || recipient.trim().isEmpty()) {
 			throw new MailPreparationException(testMode
 					? "SMTP test recipient is not configured."

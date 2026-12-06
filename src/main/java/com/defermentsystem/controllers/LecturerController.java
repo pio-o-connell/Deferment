@@ -13,9 +13,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.defermentsystem.domain.Deferral;
 import com.defermentsystem.domain.Lecturer;
+import com.defermentsystem.exceptions.RecordInUseException;
 import com.defermentsystem.service.DeferralService;
 import com.defermentsystem.service.LecturerService;
 import com.defermentsystem.service.ModuleService;
@@ -43,11 +45,17 @@ public class LecturerController {
 		
 		
 		@RequestMapping(value="/listall", method = RequestMethod.GET) 
-		public String listAll(ModelMap model) {			
+		public String listAll(@RequestParam(value = "archived", required = false, defaultValue = "false") boolean archived,
+				ModelMap model) {			
 				
 				List<Lecturer> listLecturers=lecturerService.listLecturers();
 				model.addAttribute("lecturers", listLecturers);
 				model.addAttribute("message", "List of Lecturers");
+				if (archived) {
+					model.addAttribute("lecturers", lecturerService.listArchivedLecturers());
+					model.addAttribute("message", "List of archived lecturers");
+				}
+				model.addAttribute("showArchived", archived);
 			    return "displayLecturers";			
 			} 
 		
@@ -114,47 +122,47 @@ public class LecturerController {
 		
 		@RequestMapping(value= "/delete/id/{id}", method = RequestMethod.POST)
 		public String deleteLecturerById(@PathVariable String id, ModelMap model){
-			lecturerService.deleteLecturer(id);
-			model.addAttribute("message", "Lecturer "+ id + " has been deleted");
-			
-			List<Lecturer> listLecturers=lecturerService.listLecturers();
-			model.addAttribute("lecturers", listLecturers);
-			return "displayLecturers";
-		}
-		
-		/**
-		 * This method will produce a form to modify a lecturer's details 
-		 * 
-		 */
-		@RequestMapping(value= "/modify/id/{id}", method = RequestMethod.GET)
-		public String modifyLecturer(@PathVariable String id, ModelMap model){
-			Lecturer lecturerModify = lecturerService.getLecturer(id);
-			model.addAttribute("message", "The lecturer's name can now be modified");
-			model.addAttribute("lectId", lecturerModify.getLectId());
-			model.addAttribute("firstName", lecturerModify.getFirstName());
-			model.addAttribute("lastName", lecturerModify.getLastName());
-			model.addAttribute("email", lecturerModify.getEmail());
-			model.addAttribute("lecturer", new Lecturer());
-			
-			return "modifyLecForm";
-		}
-		
-		
-		@RequestMapping(value="/modify/id/{lectId}/lastname/{lastName}", method = RequestMethod.GET)
-		public String displayModifiedLecturer(@PathVariable String lectId, @PathVariable String lastName, ModelMap model){
 			try {
-				lecturerService.updateLecturer(lectId, lastName);
-				model.addAttribute("message", "Lecturer "+ lectId+ " has been modified");
-			} catch (Exception e) {
-				model.addAttribute("message", "Modification of lecturer "+ lectId+ " has failed");
-				
+				boolean archived = lecturerService.removeLecturer(id);
+				model.addAttribute("message", archived
+						? "Lecturer "+ id + " is referenced by deferral applications, so the record has been archived and unassigned from all modules and programmes"
+						: "Lecturer "+ id + " has been deleted");
+			} catch (RecordInUseException e) {
+				model.addAttribute("message", e.getMessage());
 			}
+			
 			List<Lecturer> listLecturers=lecturerService.listLecturers();
 			model.addAttribute("lecturers", listLecturers);
 			return "displayLecturers";
 		}
-		
-	
+
+		@RequestMapping(value= "/restore/id/{id}", method = RequestMethod.POST)
+		public String restoreLecturer(@PathVariable String id, ModelMap model){
+			lecturerService.restoreLecturer(id);
+			model.addAttribute("message", "Lecturer "+ id + " has been restored. Assign them to modules and programmes again on the Assignments screen");
+			model.addAttribute("lecturers", lecturerService.listLecturers());
+			return "displayLecturers";
+		}
+
+		/** Full update of the editable lecturer details, used by the Edit popup. */
+		@RequestMapping(value= "/update", method = RequestMethod.POST)
+		public String updateLecturer(@RequestParam("lectId") String lectId,
+				@RequestParam("firstName") String firstName, @RequestParam("lastName") String lastName,
+				@RequestParam("email") String email, ModelMap model){
+			if (firstName.trim().isEmpty() || lastName.trim().isEmpty() || firstName.length() > 20
+					|| lastName.length() > 30 || email.length() > 30) {
+				model.addAttribute("message", "Modification of lecturer "+ lectId+ " failed: check the names (up to 20 and 30 characters) and email (up to 30).");
+			} else {
+				try {
+					lecturerService.updateLecturer(lectId, firstName.trim(), lastName.trim(), email.trim());
+					model.addAttribute("message", "Lecturer "+ lectId+ " has been modified");
+				} catch (Exception e) {
+					model.addAttribute("message", "Modification of lecturer "+ lectId+ " has failed");
+				}
+			}
+			model.addAttribute("lecturers", lecturerService.listLecturers());
+			return "displayLecturers";
+		}
 		
 		@RequestMapping(value= "/addNew", method = RequestMethod.GET)
 		public String addNewLecturer(ModelMap model){

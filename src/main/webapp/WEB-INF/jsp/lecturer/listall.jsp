@@ -1,48 +1,151 @@
 <%@ include file="/WEB-INF/jsp/include.jsp"%>
 
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:if test="${not empty message}">
+	<div class="message${fn:startsWith(message, 'List of') ? '' : ' notice'}" role="status"><h4><c:out value="${message}"/></h4></div>
+</c:if>
 
-
-<c:if test="${not empty lecturers}">
-	<div class="message">
-		<h4>${message}</h4>
+<div class="toolbar">
+	<h2>Lecturers</h2>
+	<div class="action-pills">
+		<c:choose>
+			<c:when test="${showArchived}"><a class="pill pill-neutral" href="${ctx}/admin/lecturer/listall">Hide archived</a></c:when>
+			<c:otherwise>
+				<a class="pill pill-neutral" href="${ctx}/admin/lecturer/listall?archived=true">Show archived</a>
+				<button type="button" class="button" data-dialog="addLecturer">Add New Lecturer</button>
+			</c:otherwise>
+		</c:choose>
 	</div>
+</div>
 
-	<table data-role="table" class="ui-responsive" data-mode="columntoggle"
-		id="lecturerTable">
-		<thead>
-			<tr>
-				<th data-priority="1">Lecturer Id</th>
-				<th>First Name</th>
-				<th>Last Name</th>
-				<th data-priority="3">Email</th>
-				<th data-priority="2">Modify</th>
-			</tr>
-		</thead>
+<c:choose>
+	<c:when test="${not empty lecturers}">
+		<div class="table-wrap">
+			<table id="lecturerTable">
+				<thead>
+					<tr>
+						<th>Lecturer ID</th>
+						<th>First name</th>
+						<th>Last name</th>
+						<th>Email</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<c:forEach var="lecturer" items="${lecturers}">
+						<tr>
+							<td><a href="${ctx}/admin/lecturer/display/id/<c:out value='${lecturer.lectId}'/>" class="ui-btn ui-corner-all"><c:out value="${lecturer.lectId}"/></a></td>
+							<td><h3><c:out value="${lecturer.firstName}"/></h3></td>
+							<td><h3><c:out value="${lecturer.lastName}"/></h3></td>
+							<td><h3><c:out value="${lecturer.email}"/></h3></td>
+							<td>
+								<div class="action-pills">
+									<button type="button" class="pill pill-view" data-dialog="viewLecturer"
+										data-lect-id="<c:out value='${lecturer.lectId}'/>"
+										data-first-name="<c:out value='${lecturer.firstName}'/>"
+										data-last-name="<c:out value='${lecturer.lastName}'/>"
+										data-email="<c:out value='${lecturer.email}'/>">View</button>
+									<c:choose>
+										<c:when test="${showArchived}">
+											<form class="inline" method="post" action="${ctx}/admin/lecturer/restore/id/<c:out value='${lecturer.lectId}'/>">
+												<input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+												<button type="submit" class="pill pill-neutral">Restore</button>
+											</form>
+										</c:when>
+										<c:otherwise>
+									<button type="button" class="pill pill-edit" data-dialog="editLecturer"
+										data-lect-id="<c:out value='${lecturer.lectId}'/>"
+										data-first-name="<c:out value='${lecturer.firstName}'/>"
+										data-last-name="<c:out value='${lecturer.lastName}'/>"
+										data-email="<c:out value='${lecturer.email}'/>">Edit</button>
+									<button type="button" class="pill pill-delete" data-dialog="deleteLecturer"
+										data-lect-id="<c:out value='${lecturer.lectId}'/>"
+										data-first-name="<c:out value='${lecturer.firstName}'/>"
+										data-last-name="<c:out value='${lecturer.lastName}'/>">Delete</button>
+										</c:otherwise>
+									</c:choose>
+								</div>
+							</td>
+						</tr>
+					</c:forEach>
+				</tbody>
+			</table>
+		</div>
+	</c:when>
+	<c:otherwise>
+		<div class="notification warning">No lecturers.</div>
+	</c:otherwise>
+</c:choose>
 
-		<tbody>
+<dialog id="viewLecturer" class="modal" aria-labelledby="viewLecturerTitle">
+	<div class="modal-head"><h2 id="viewLecturerTitle">Lecturer details</h2></div>
+	<div class="modal-body">
+		<dl>
+			<dt>Lecturer ID</dt><dd data-text="lectId"></dd>
+			<dt>First name</dt><dd data-text="firstName"></dd>
+			<dt>Last name</dt><dd data-text="lastName"></dd>
+			<dt>Email</dt><dd data-text="email"></dd>
+		</dl>
+	</div>
+	<div class="modal-actions">
+		<button type="button" class="button button-secondary" data-close-dialog>Close</button>
+	</div>
+</dialog>
 
-			<c:forEach var="lecturer" items="${lecturers}" varStatus="status">
-				<tr>
-					<td><a
-						href="<%= request.getContextPath() %>/admin/lecturer/display/id/${status.current.lectId}"
-						class="ui-btn ui-corner-all">${status.current.lectId}</a></td>
-					<td><h3>${lecturer.firstName}</h3></td>
-					<td><h3>${lecturer.lastName}</h3></td>
-					<td><h3>${lecturer.email}</h3></td>
-					<%-- <td><a href="<%= request.getContextPath() %>/lecturer/delete/id/${status.current.lectId}"
-						class="ui-btn ui-corner-all">Delete</a></td> --%>
-					<td><a
-						href="<%= request.getContextPath() %>/admin/lecturer/modify/id/${status.current.lectId}"
-						class="ui-btn ui-corner-all">Modify</a></td>
-				</tr>
-			</c:forEach>
-		</tbody>
-	</table>
-</c:if>
+<dialog id="addLecturer" class="modal" aria-labelledby="addLecturerTitle">
+	<form method="post" action="${ctx}/admin/lecturer/addNew">
+		<input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+		<div class="modal-head"><h2 id="addLecturerTitle">Add new lecturer</h2></div>
+		<div class="modal-body">
+			<div class="form-field"><label for="addLectId">Lecturer ID</label>
+				<input id="addLectId" name="lectId" required minlength="2" maxlength="4"></div>
+			<div class="form-field"><label for="addLectFirst">First name</label>
+				<input id="addLectFirst" name="firstName" required maxlength="20"></div>
+			<div class="form-field"><label for="addLectLast">Last name</label>
+				<input id="addLectLast" name="lastName" required maxlength="30"></div>
+			<div class="form-field"><label for="addLectEmail">Email</label>
+				<input id="addLectEmail" name="email" type="email" maxlength="30"></div>
+		</div>
+		<div class="modal-actions">
+			<button type="button" class="button button-secondary" data-close-dialog>Cancel</button>
+			<button type="submit" class="button">Save</button>
+		</div>
+	</form>
+</dialog>
 
-<c:if test="${empty lecturers}">
-	<div class="notification warning">No lecturers.</div>
-</c:if>
+<dialog id="editLecturer" class="modal" aria-labelledby="editLecturerTitle">
+	<form method="post" action="${ctx}/admin/lecturer/update">
+		<input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+		<input type="hidden" name="lectId">
+		<div class="modal-head"><h2 id="editLecturerTitle">Edit lecturer <span data-text="lectId"></span></h2></div>
+		<div class="modal-body">
+			<div class="form-field"><label for="editLectFirst">First name</label>
+				<input id="editLectFirst" name="firstName" required maxlength="20"></div>
+			<div class="form-field"><label for="editLectLast">Last name</label>
+				<input id="editLectLast" name="lastName" required maxlength="30"></div>
+			<div class="form-field"><label for="editLectEmail">Email</label>
+				<input id="editLectEmail" name="email" type="email" maxlength="30"></div>
+		</div>
+		<div class="modal-actions">
+			<button type="button" class="button button-secondary" data-close-dialog>Cancel</button>
+			<button type="submit" class="button">Save changes</button>
+		</div>
+	</form>
+</dialog>
 
-
-
+<dialog id="deleteLecturer" class="modal" aria-labelledby="deleteLecturerTitle">
+	<form method="post" action="${ctx}/admin/lecturer/listall" data-action-template="${ctx}/admin/lecturer/delete/id/{lectId}">
+		<input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+		<div class="modal-head"><h2 id="deleteLecturerTitle">Delete lecturer</h2></div>
+		<div class="modal-body">
+			<p>Are you sure you want to delete <strong><span data-text="firstName"></span> <span data-text="lastName"></span></strong>
+				(<span data-text="lectId"></span>)?</p>
+			<p class="hint">Modules and programmes assigned to this lecturer become unassigned. A lecturer referenced by
+				deferral applications or decisions is archived instead of deleted so that history is preserved; archived lecturers can be restored.</p>
+		</div>
+		<div class="modal-actions">
+			<button type="button" class="button button-secondary" data-close-dialog>Cancel</button>
+			<button type="submit" class="button button-danger">Delete</button>
+		</div>
+	</form>
+</dialog>

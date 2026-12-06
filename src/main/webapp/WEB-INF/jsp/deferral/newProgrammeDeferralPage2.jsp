@@ -1,41 +1,65 @@
 <%@ include file="/WEB-INF/jsp/include.jsp"%>
 
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:if test="${not empty message}">
+	<div class="notice" role="status"><c:out value="${message}"/></div>
+</c:if>
 
+<h2>Programme deferral application</h2>
+<p>Student: <strong><c:out value="${studentFirstName} ${studentLastName}"/></strong> (<c:out value="${studentId}"/>)</p>
 
-
-<form:form method="POST" enctype="multipart/form-data" data-ajax="false"
-	action="addProgrammeDeferralPage2" modelAttribute="deferral">
-
-	<form:errors path="*" cssClass="errorblock" element="div" />
-
-
-	<form:input path="studentId" value="${studentId}" type="hidden" />
-	<form:errors path="studentId" cssClass="error"
-		class="notification error" style="display:block"></form:errors>
-
-	<div class="addModuleDeferralPositioning">
-		<p class="addModuleDeferralText">Student's name:
-			${studentFirstName} ${studentLastName}
-		<div class="addModuleDeferralText">Student's ID: ${studentId}</div>
-
-		<div class="dropdown2">
-			<form:select path="programmeId" id="programmeId">
-				<form:option value="programmeId">Choose Programme ID</form:option>
-				<form:option value="${studentProgramme}"></form:option>
-				<form:errors path="programmeId" cssClass="error"
-					class="notification error" style="display:block"></form:errors>
-			</form:select>
+<c:choose>
+	<c:when test="${empty studentProgramme or empty moduleList}">
+		<div class="notice notice-warning">No programme registration with modules was found for your account.</div>
+	</c:when>
+	<c:otherwise>
+		<div class="panel">
+			<p>Your programme: <strong><c:out value="${studentProgramme}"/></strong></p>
+			<p>A programme deferral covers all of the modules you are registered for. They will be submitted together as one application,
+				and each module is reviewed by its own lecturer:</p>
+			<ul>
+				<c:forEach var="module" items="${moduleList}"><li><c:out value="${module.name}"/></li></c:forEach>
+			</ul>
 		</div>
 
-		<div class="addModuleDeferralText2">
-			<form:label path="file">
-				<font size="4">Upload Completed Withdrawal Form (*Only
-					Supports PDF)</font>
-			</form:label>
-			<form:input path="file" type="file" />
+		<form:form method="POST" enctype="multipart/form-data" data-ajax="false" data-review-dialog="reviewSubmission"
+			action="${ctx}/admin/deferral/addProgrammeDeferralPage2" modelAttribute="deferral" cssClass="stacked-form">
+			<form:errors path="*" cssClass="errorblock" element="div" />
+			<form:hidden path="studentId" value="${studentId}" />
 
+			<div class="form-field">
+				<label for="reason">Reason for deferral</label>
+				<form:textarea path="reason" id="reason" required="required" maxlength="1000" rows="5"/>
+			</div>
 
-			<input data-theme="b" type="submit" data-icon="check" value="Save" />
-		</div>
-	</div>
-</form:form>
+			<div class="form-field">
+				<label for="file">Supporting documentation: completed official deferral form (PDF, up to 5 MB)</label>
+				<input type="file" id="file" name="file" accept="application/pdf,.pdf" required>
+			</div>
+
+			<div>
+				<button type="submit" class="button">Continue</button>
+				<a class="button button-secondary" href="${ctx}/student/submit">Cancel</a>
+			</div>
+		</form:form>
+
+		<dialog id="reviewSubmission" class="modal" aria-labelledby="reviewSubmissionTitle">
+			<div class="modal-head"><h2 id="reviewSubmissionTitle">Review your application</h2></div>
+			<div class="modal-body">
+				<p>Please check the details below. Once submitted, each module is sent to its own lecturer.</p>
+				<dl class="detail-list">
+					<dt>Student</dt><dd><c:out value="${studentFirstName} ${studentLastName}"/> (<c:out value="${studentId}"/>)</dd>
+					<dt>Deferral type</dt><dd>Programme deferral</dd>
+					<dt>Programme</dt><dd><c:out value="${studentProgramme}"/></dd>
+					<dt>Modules</dt><dd><c:forEach var="module" items="${moduleList}" varStatus="loop"><c:out value="${module.name}"/><c:if test="${not loop.last}">, </c:if></c:forEach></dd>
+					<dt>Reason</dt><dd data-review-from="reason" class="preserve-lines"></dd>
+					<dt>Document</dt><dd data-review-from="file"></dd>
+				</dl>
+			</div>
+			<div class="modal-actions">
+				<button type="button" class="button button-secondary" data-close-dialog>Go back and edit</button>
+				<button type="button" class="button" data-confirm-submit>Confirm and submit</button>
+			</div>
+		</dialog>
+	</c:otherwise>
+</c:choose>

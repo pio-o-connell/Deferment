@@ -81,12 +81,30 @@ public class ProgrammeJdbcDaoSupport extends JdbcDaoSupport implements Programme
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public List<Programme> listProgrammes() {
-		String SQL = "select * from programme";
+		String SQL = "select * from programme where Archived_At is null";
 		List<Programme> programmeList = getJdbcTemplate().query(SQL, 
 						new ProgrammeMapper());
 		return programmeList;
 	}
 	
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<Programme> listArchivedProgrammes() {
+		return getJdbcTemplate().query("select * from programme where Archived_At is not null",
+				new ProgrammeMapper());
+	}
+
+	@Override
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public void setProgrammeArchived(String programmeId, boolean archived) {
+		java.sql.Timestamp stamp = archived ? new java.sql.Timestamp(System.currentTimeMillis()) : null;
+		for (String id : getJdbcTemplate().queryForList("select Programme_ID from programme", String.class)) {
+			if (id.equals(programmeId) || id.startsWith(programmeId + "_Y")) {
+				getJdbcTemplate().update("update programme set Archived_At = ? where Programme_ID = ?", stamp, id);
+			}
+		}
+	}
+
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public int countRows() {
@@ -110,6 +128,13 @@ public class ProgrammeJdbcDaoSupport extends JdbcDaoSupport implements Programme
 		getJdbcTemplate().update(SQL,coordinatorId, progId);
 		Programme modifiedProg = getProgramme(progId);
 		return modifiedProg;
+	}
+
+	@Override
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public void updateProgramme(String programmeId, int numYears, int progYear, String coordinatorId) {
+		getJdbcTemplate().update("UPDATE programme SET Num_Years = ?, Prog_Year = ?, Coord_ID = ? WHERE Programme_ID = ?",
+				numYears, progYear, coordinatorId, programmeId);
 	}
 
 	

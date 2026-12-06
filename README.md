@@ -54,7 +54,8 @@ All repository changes described here are local. No commit, push, or deployment 
   - [14. Database](#14-database)
     - [Deferral status](#deferral-status)
   - [Database Installation and Default Test Accounts](#database-installation-and-default-test-accounts)
-    - [Database installation](#database-installation)
+    - [Upgrade database: deferment_system_v2](#upgrade-database-deferment_system_v2)
+    - [Previous database installation (spring_project, fallback)](#previous-database-installation-spring_project-fallback)
     - [Database structure](#database-structure)
     - [Default academic data](#default-academic-data)
     - [Default login accounts](#default-login-accounts)
@@ -704,7 +705,7 @@ Submission validation, database and file errors return an error view and do not 
 
 ## 14. Database
 
-Run `DatabaseSetup.sql` to create the MySQL schema.
+Run `DatabaseSetup-deferment_system_v2.sql` to create the MySQL schema for the upgraded application (see [Upgrade database: deferment_system_v2](#upgrade-database-deferment_system_v2)). `DatabaseSetup.sql` is the setup script of the previous `spring_project` database, which is retained as a fallback.
 
 For an existing MySQL or PostgreSQL database, back it up and apply `add-deferral-decision-details.sql` **once** before running the updated application. It adds nullable `Decision_Lect_ID` and `Rejection_Reason` columns; existing decisions remain without recorded details. Do not apply it to a new database already created with the updated schema. The migration is not run automatically.
 
@@ -753,7 +754,64 @@ MySQL concurrency and locking behaviour therefore should not be assumed to have 
 
 ## Database Installation and Default Test Accounts
 
-### Database installation
+### Upgrade database: deferment_system_v2
+
+**Why it exists.** The upgraded application adds programme grouping, lecturer assignments, application tracking and history, and archiving (new tables and columns). Instead of migrating the existing database in place, the upgrade uses a new, independent database named **`deferment_system_v2`**. The previous database, **`spring_project`**, is retained unchanged as a fallback.
+
+This creates a clean database with the default development data. It does **not** copy student applications or historical decisions from `spring_project`.
+
+**Create it.** The script is [`DatabaseSetup-deferment_system_v2.sql`](./DatabaseSetup-deferment_system_v2.sql). Run it as an account that may create databases (for example `root`):
+
+```powershell
+mysql -h 127.0.0.1 -P 3307 -u root -p < DatabaseSetup-deferment_system_v2.sql
+```
+
+Then grant the application's database user access to the new database, using the same privileges that user has on `spring_project`, for example:
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON `deferment_system_v2`.* TO '<application-user>'@'localhost';
+```
+
+The script:
+
+- Creates `deferment_system_v2` if it does not exist (character set `utf8`) and never drops anything.
+- Creates the 11 InnoDB tables `lecturer`, `student`, `programme`, `semester`, `modules`, `registration`, `deferrals`, `programme_application`, `deferral_history`, `users` and `user_roles`, with all primary keys, unique keys, indexes and the 11 foreign keys defined inside each `CREATE TABLE`.
+- Inserts the default data with `INSERT IGNORE`: 2 students, 3 lecturers, 2 programmes (with coordinators), 4 semesters, 4 module offerings (with lecturer assignments), 3 registrations, 6 users, 6 role assignments and 1 sample pending deferral. The data is the same as in [Default academic data](#default-academic-data).
+- Can be run again safely; existing tables and rows are not overwritten.
+
+Its structure is identical to the one created by the current `DatabaseSetup.sql`, with one addition: the index `deferrals_group` on `deferrals.Group_ID`.
+
+**Configure the connection.** Set the database name in the ignored `src/main/resources/prop.properties` (see [Local database](#local-database)):
+
+```properties
+jdbc.url=jdbc:mysql://localhost:3307/deferment_system_v2
+```
+
+Credentials are unchanged and stay out of source control. The file is read when the application starts, so restart or redeploy after changing it.
+
+**Start the application.** Build and start it as described in [Building and Running](#17-building-and-running), with `prop.properties` pointing at `deferment_system_v2`. An environment `DATABASE_URL` (PostgreSQL) takes precedence over `prop.properties` if it is set.
+
+**Initial login accounts.** All six accounts use the development password `123456`:
+
+| Username | Role | Use for |
+|---|---|---|
+| `R0004444`, `R0020934` | Student (`ROLE_USER`) | Submitting and tracking applications |
+| `L001`, `L002`, `L003` | Lecturer (`ROLE_LECTURER`) | Reviewing and deciding assigned applications |
+| `ADMIN` | Administrator (`ROLE_ADMIN`) | Managing records, assignments, accounts and overrides |
+
+Replace these credentials before any real use.
+
+**Tests.** The unit tests (`mvn test`) and the browser tests (see [Selenium UI tests](#selenium-ui-tests)) use their own in-memory HSQLDB and test server. They do not connect to `deferment_system_v2` or `spring_project`, so they pass whichever database `prop.properties` names.
+
+**Verification performed.** The script was run twice against a freshly created, throwaway MySQL 5.7 server: both runs completed without errors, the tables, row counts and foreign keys were as listed above, there were no orphaned references, and the structure was compared with the one created by `DatabaseSetup.sql`. The real application was then started against that database, all six accounts signed in and reached their role dashboards (wrong passwords were rejected), and the seeded data appeared in the lecturer, student and administrator pages. It has not been run against your own MySQL service; run the script there as described above.
+
+**Fallback and cautions.**
+
+- `spring_project` was not modified. To go back, set `jdbc.url` to `spring_project` again. Note that the upgraded application needs the new columns and tables, so it only runs against `spring_project` after `add-assignments-and-tracking.sql` has been applied to it, which has not been done.
+- Uploaded supporting PDFs are stored as `<deferral id>.pdf` in the webapp's `WEB-INF/uploadedForms` folder and an existing file is never overwritten. `deferment_system_v2` numbers deferrals from 782 as the previous setup did, so if the same deployed webapp folder was also used with `spring_project`, a leftover PDF with the same id would make a submission fail. Use a clean deployment or upload folder for the new database.
+- The sample deferral (id 1) has no supporting PDF.
+
+### Previous database installation (spring_project, fallback)
 
 The installation script is [`DatabaseSetup.sql`](./DatabaseSetup.sql). It targets the MySQL database `spring_project` and:
 
@@ -907,7 +965,7 @@ Use the accounts to test:
 - **Lecturer:** log in as `L001`, `L002`, or `L003`; view applications assigned to that lecturer; download authorised documents; approve or reject assigned applications.
 - **Administrator:** log in as `ADMIN`; open the administrator dashboard; view all deferrals and access administrative management screens.
 
-The application was not launched with these MySQL seed accounts in this implementation, so live login success is not claimed.
+The application was not launched with the `spring_project` seed accounts. The identical accounts and password hash in `deferment_system_v2` were checked by signing in through the running application; see [Upgrade database: deferment_system_v2](#upgrade-database-deferment_system_v2).
 
 ---
 
@@ -952,10 +1010,12 @@ Create an ignored `src/main/resources/prop.properties` file using environment-ap
 
 ```properties
 jdbc.driverClassName=com.mysql.cj.jdbc.Driver
-jdbc.url=jdbc:mysql://localhost:3307/spring_project
+jdbc.url=jdbc:mysql://localhost:3307/deferment_system_v2
 jdbc.username=<local-database-user>
 jdbc.password=<local-database-password>
 ```
+
+`deferment_system_v2` is the database for the upgraded application; create it with `DatabaseSetup-deferment_system_v2.sql` (see [Upgrade database: deferment_system_v2](#upgrade-database-deferment_system_v2)). The previous database, `spring_project`, is retained unchanged as a fallback.
 
 Do not commit database credentials or SMTP credentials.
 
@@ -1226,6 +1286,7 @@ The JSP, Jakarta Tags, Spring MVC, Spring JDBC, and embedded WAR architecture ar
 Deferment/
 ├── pom.xml
 ├── DatabaseSetup.sql
+├── DatabaseSetup-deferment_system_v2.sql
 ├── add-deferral-decision-details.sql
 ├── add-password-hash-support.sql
 ├── Procfile

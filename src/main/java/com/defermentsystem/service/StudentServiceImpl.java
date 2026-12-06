@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.defermentsystem.domain.Student;
+import com.defermentsystem.exceptions.RecordInUseException;
+import com.defermentsystem.repository.DeferralDAO;
 import com.defermentsystem.repository.StudentDAO;
 
 @Service
@@ -15,6 +17,8 @@ public class StudentServiceImpl implements StudentService {
 	
 	@Autowired
 	private StudentDAO studentDAO;
+	@Autowired(required = false)
+	private DeferralDAO deferralDAO;
 	
 	public void setStudentDAO(StudentDAO studentDAO){
 		this.studentDAO = studentDAO;
@@ -53,8 +57,33 @@ public class StudentServiceImpl implements StudentService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public void deleteStudent(String studId) {
+		if (deferralDAO != null && deferralDAO.countDeferralsReferencingStudent(studId) > 0) {
+			throw new RecordInUseException("Student " + studId
+					+ " has deferral applications. Their decision history must be preserved, so the student cannot be deleted.");
+		}
 		studentDAO.deleteStudent(studId);
+	}
 
+	@Override
+	public List<Student> listArchivedStudents() {
+		return studentDAO.listArchivedStudents();
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public boolean removeStudent(String studId) {
+		if (deferralDAO != null && deferralDAO.countDeferralsReferencingStudent(studId) > 0) {
+			studentDAO.setStudentArchived(studId, true);
+			return true;
+		}
+		studentDAO.deleteStudent(studId);
+		return false;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void restoreStudent(String studId) {
+		studentDAO.setStudentArchived(studId, false);
 	}
 
 	@Override

@@ -79,12 +79,25 @@ public class StudentJdbcDaoSupport extends JdbcDaoSupport implements StudentDAO 
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public List<Student> listStudents() {
-		String SQL = "select * from student";
+		String SQL = "select * from student where Archived_At is null";
 		List<Student> studentList = getJdbcTemplate().query(SQL, 
 						new StudentMapper());
 		return studentList;
 	}
 	
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<Student> listArchivedStudents() {
+		return getJdbcTemplate().query("select * from student where Archived_At is not null", new StudentMapper());
+	}
+
+	@Override
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public void setStudentArchived(String studId, boolean archived) {
+		getJdbcTemplate().update("update student set Archived_At = ? where Student_ID = ?",
+				archived ? new java.sql.Timestamp(System.currentTimeMillis()) : null, studId);
+	}
+
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public int countRows() {

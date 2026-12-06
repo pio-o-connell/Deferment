@@ -62,29 +62,30 @@ public class DeferralTest {
 	    UiLogin.loginAs(driver, baseUrl, "R0004444");
 	    int rowsBefore = deferralDAO.countRows();
 	    driver.get(baseUrl + "/admin/deferral/addModuleDeferralPage1");
-	    assertEquals("R0004444", driver.findElement(By.id("studentId")).getAttribute("value"));
-	    driver.findElement(By.cssSelector("input[type=\"submit\"]")).click();
+	    assertEquals("Add New Module Deferral | Deferment", driver.getTitle());
 
 	    WebElement elem = driver.findElement(By.cssSelector("input[type='file']"));
 	    elem.sendKeys(new File("src/main/webapp/resources/form/Withdrawal_Form.pdf").getAbsolutePath());
 	    
-	    new Select(driver.findElement(By.id("moduleId"))).selectByVisibleText("Cloud Application Frameworks");
-	    new Select(driver.findElement(By.id("programmeId"))).selectByVisibleText("24248");
-	    
-	    //getting Selenium to properly click on the "Save" button.Neither sendKeys() or type() was working
-	    driver.findElement(By.xpath("//input[@value='Save']")).click(); 
+	    new Select(driver.findElement(By.id("crn"))).selectByVisibleText("Cloud Application Frameworks");
+	    driver.findElement(By.id("reason")).sendKeys("Serious illness during the semester");
+	    driver.findElement(By.xpath("//button[normalize-space()='Continue']")).click(); 
+	    new WebDriverWait(driver, Duration.ofSeconds(20)).until(
+	    		ExpectedConditions.elementToBeClickable(By.cssSelector("#reviewSubmission[open] [data-confirm-submit]"))).click();
 	      
 	    //instructing Selenium to wait for following page to load by searching for element on next page
 	    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
-	    WebElement element2 = wait.until(ExpectedConditions.elementToBeClickable(By.id("myTable")));
+	    WebElement element2 = wait.until(ExpectedConditions.elementToBeClickable(By.id("moduleApplicationsTable")));
 	   
 	    int rowCount = deferralDAO.countRows();
 		assertEquals(rowsBefore + 1, rowCount);
 
-		// Confirm correct Module Codes;
+		// Confirm correct Module Codes, the automatic routing and the persisted reason;
 		List<Deferral> studentDeferrals = deferralDAO.listDeferralsByStudent("R0004444");
 		assertEquals("COMP8040", studentDeferrals.get(0).getModuleId());
 		assertEquals("KCMSD_Y5",studentDeferrals.get(0).getProgrammeId());
+		assertEquals("L001", studentDeferrals.get(0).getLectId());
+		assertEquals("Serious illness during the semester", studentDeferrals.get(0).getReason());
 	  }
 	
 	
@@ -95,21 +96,22 @@ public class DeferralTest {
 	    UiLogin.loginAs(driver, baseUrl, "R0004444");
 	    int rowsBefore = deferralDAO.countRows();
 	    driver.get(baseUrl + "/admin/deferral/addProgrammeDeferralPage1");
-	    assertEquals("R0004444", driver.findElement(By.id("studentId")).getAttribute("value"));
-	    driver.findElement(By.cssSelector("input[type=\"submit\"]")).click();
+	    assertEquals("Add New Programme Deferral | Deferment", driver.getTitle());
 	    
 	    WebElement elem = driver.findElement(By.cssSelector("input[type='file']"));
 	    elem.sendKeys(new File("src/main/webapp/resources/form/Withdrawal_Form.pdf").getAbsolutePath());
+	    driver.findElement(By.id("reason")).sendKeys("Moving abroad for a year");
 	    
-	    new Select(driver.findElement(By.id("programmeId"))).selectByVisibleText("KCMSD_Y5");
-	    
-	    driver.findElement(By.xpath("//input[@value='Save']")).click();
+	    driver.findElement(By.xpath("//button[normalize-space()='Continue']")).click();
+	    new WebDriverWait(driver, Duration.ofSeconds(20)).until(
+	    		ExpectedConditions.elementToBeClickable(By.cssSelector("#reviewSubmission[open] [data-confirm-submit]"))).click();
 	    
 	    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
-	    WebElement element2 = wait.until(ExpectedConditions.elementToBeClickable(By.id("myTable")));
+	    WebElement element2 = wait.until(ExpectedConditions.elementToBeClickable(By.id("programmeApplicationsTable")));
 	    
 	    int rowCount = deferralDAO.countRows();
 		assertEquals(rowsBefore + 1, rowCount);
+		assertNotNull(deferralDAO.listDeferralsByStudent("R0004444").get(0).getGroupId());
 	  }
 	  
 	

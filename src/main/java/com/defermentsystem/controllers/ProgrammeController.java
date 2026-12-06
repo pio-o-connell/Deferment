@@ -13,11 +13,13 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.defermentsystem.domain.Deferral;
 import com.defermentsystem.domain.Lecturer;
 import com.defermentsystem.domain.Programme;
 import com.defermentsystem.domain.Student;
+import com.defermentsystem.exceptions.RecordInUseException;
 import com.defermentsystem.service.DeferralService;
 import com.defermentsystem.service.LecturerService;
 import com.defermentsystem.service.ProgrammeService;
@@ -40,10 +42,13 @@ public class ProgrammeController {
 
 	
 	@RequestMapping(value="/listall",method=RequestMethod.GET)
-	public String listAll(ModelMap model){
-		List<Programme> progList = programmeService.listProgrammes();//implementing class queries database
+	public String listAll(@RequestParam(value = "archived", required = false, defaultValue = "false") boolean archived,
+			ModelMap model){
+		List<Programme> progList = archived ? programmeService.listArchivedProgrammes() : programmeService.listProgrammes();
+		model.addAttribute("showArchived", archived);
 		model.addAttribute("programmes", progList);//add this info to model to display in jsp with attribute programmes
 		model.addAttribute("message", "List of all programmes");
+		model.addAttribute("lecturers", lecturerService.listLecturers());
 		return "displayProgrammes";//return a view name displayProgrammes
 	}
 
@@ -76,9 +81,48 @@ public class ProgrammeController {
 
 	@RequestMapping(value="/delete/{programmeId}",method=RequestMethod.POST)
 	public String delete(@PathVariable String programmeId,ModelMap model){
-		List<Programme> progList =programmeService.deleteProgramme(programmeId);
-		model.addAttribute("programmes", progList);
-		model.addAttribute("message", "Programme list after deleting programme Id "+programmeId);
+		try {
+			boolean archived = programmeService.removeProgramme(programmeId);
+			model.addAttribute("programmes", programmeService.listProgrammes());
+			model.addAttribute("message", archived
+					? "Programme "+programmeId+" has deferral applications, so it has been archived and its history preserved"
+					: "Programme list after deleting programme Id "+programmeId);
+		} catch (RecordInUseException e) {
+			model.addAttribute("programmes", programmeService.listProgrammes());
+			model.addAttribute("message", e.getMessage());
+		}
+		model.addAttribute("lecturers", lecturerService.listLecturers());
+		return "displayProgrammes";
+	}
+
+	@RequestMapping(value="/restore/{programmeId}",method=RequestMethod.POST)
+	public String restore(@PathVariable String programmeId,ModelMap model){
+		programmeService.restoreProgramme(programmeId);
+		model.addAttribute("programmes", programmeService.listProgrammes());
+		model.addAttribute("message", "Programme "+programmeId+" has been restored. Check its coordinator on the Assignments screen");
+		model.addAttribute("lecturers", lecturerService.listLecturers());
+		return "displayProgrammes";
+	}
+
+	/** Update of a programme's editable details (years, programme year and coordinator), used by the Edit popup. */
+	@RequestMapping(value="/update",method=RequestMethod.POST)
+	public String update(@RequestParam("programmeId") String programmeId, @RequestParam("numYears") int numYears,
+			@RequestParam("progYear") int progYear,
+			@RequestParam(value = "coordinatorId", required = false) String coordinatorId, ModelMap model){
+		if (numYears < 1 || numYears > 5 || progYear < 1 || progYear > 10) {
+			model.addAttribute("message", "Modification of programme " + programmeId
+					+ " failed: the number of years must be 1 to 5 and the programme year 1 to 10.");
+		} else {
+			try {
+				programmeService.updateProgramme(programmeId, numYears, progYear,
+						coordinatorId == null || coordinatorId.isEmpty() ? null : coordinatorId);
+				model.addAttribute("message", "Programme " + programmeId + " has been modified");
+			} catch (Exception e) {
+				model.addAttribute("message", "Modification of programme " + programmeId + " has failed");
+			}
+		}
+		model.addAttribute("programmes", programmeService.listProgrammes());
+		model.addAttribute("lecturers", lecturerService.listLecturers());
 		return "displayProgrammes";
 	}
 
@@ -114,6 +158,7 @@ public class ProgrammeController {
 			model.addAttribute("programmes", programmeService.listProgrammes());
 			
 		}
+		model.addAttribute("lecturers", lecturerService.listLecturers());
 
 		return "displayProgrammes";//passing logical view name and model
 	}
@@ -255,43 +300,6 @@ public class ProgrammeController {
 		}
 
 		return "displayProgramme";//passing logical view name and model
-	}
-
-	
-	@RequestMapping(value="/modifyProgBtn/{programmeId}",method=RequestMethod.GET)
-	public String modifyButton(@PathVariable String programmeId,ModelMap model){
-		try{
-
-			Programme theProgramme = programmeService.getProgramme(programmeId);
-			List<Lecturer> listLecturers = lecturerService.listLecturers();
-			model.addAttribute("coordinatorList",listLecturers );
-			model.addAttribute("programmeId",theProgramme.getProgrammeId());//add attribute from getProgrammeId() of newProgramme passed back to key programmeId
-			model.addAttribute("numYears",theProgramme.getNumYears());//add attribute from getNumYears() of newProgramme passed back to key numYears
-			model.addAttribute("coordinatorId",theProgramme.getCoordinatorId());//add attribute from getCoordinatorId() of newProgramme passed back to key coordinatorId
-			model.addAttribute("progYear",theProgramme.getProgYear());//add attribute fromgetProgYear() of newProgramme passed back to key progYear
-			model.addAttribute("programme", new Programme());
-			model.addAttribute("message", "The programme can now be modified");
-
-		}catch(Exception e ){
-			
-
-		}
-		/*return "displayTheProgrammeToModify";*/
-		return "displayTheProgrammeToModifyWithButton";
-	}
-
-	
-	@RequestMapping(value="/modify/programmeId/{programmeId}/coordinatorId/{coordinatorId}",method=RequestMethod.GET)
-	public String displayModifiedProgrammeByButton(@PathVariable String programmeId,@PathVariable String coordinatorId, ModelMap model){
-
-		programmeService.updateProgrammeCoordinator( coordinatorId,programmeId);
-		model.addAttribute("message", "Programme " + programmeId+ " now has coordinator "+ coordinatorId);
-		List<Programme> progList = programmeService.listProgrammes();
-		model.addAttribute("programmes", progList);
-
-		return "displayProgrammes";//passing logical view name and model
-
-
 	}
 
 
