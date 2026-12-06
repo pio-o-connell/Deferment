@@ -358,6 +358,8 @@ All repository changes described here are local. No commit, push, or deployment 
 
 ## **Frontend Design and Visual Identity**
 
+The browser tab uses the application's [favicon](src/main/webapp/resources/images/favicon-2.jpg).
+
 ### Colour scheme
 
 There are already many colours in a garden, so the application uses a restrained palette: a primary colour for text and headings, a secondary colour for calls to action (CTAs), and whitespace where appropriate.
@@ -499,7 +501,7 @@ This table compares the original Maven baseline with the current migration. The 
 | Hibernate Validator | 5.0.1.Final | 9.2.0.Final | Changed |
 | Embedded Tomcat | 8.5.23 | 11.0.29 | Changed |
 | MySQL Connector/J | 5.1.6 | 9.7.0 | Changed |
-| PostgreSQL JDBC | 9.4.1212 | 42.7.15 | Changed; PostgreSQL runtime not validated |
+| PostgreSQL JDBC | 9.4.1212 | 42.7.15 | Changed; isolated PostgreSQL checks passed, Heroku not yet validated |
 | HSQLDB test database | 2.0.0 | 2.7.4 | Changed |
 | DBUnit | 2.4.9 | 3.5.3 | Changed |
 | Spring Test DBUnit | 1.1.0 | 1.1.0 | Unchanged |
@@ -740,7 +742,7 @@ The current implementation, represented by `DeferralController.displayModuleDefe
 5. Write the uploaded PDF using that ID within the service transaction.
 6. After the service transaction commits, initiate an admissions email notification.
 
-The service rolls back the database insert if writing the document fails. It registers rollback cleanup for files created by the submission and does not overwrite existing files. Database transactions do not make filesystem writes atomic: process crashes, unknown commit outcomes, or cleanup failures can still require manual reconciliation.
+The service rolls back the database insert if storing the document fails and registers rollback cleanup for files created by the submission. Local files are not overwritten. Database transactions do not make filesystem or Drive writes atomic: process crashes, unknown outcomes, or cleanup failures can still require manual reconciliation.
 
 ### Programme deferral submission
 
@@ -846,7 +848,7 @@ flowchart LR
     DAO --> JdbcTemplate[JdbcTemplate]
     JdbcTemplate --> Database[(Relational Database)]
     Manager -. manages database connection .-> Database
-    Service -. file write and rollback cleanup .-> PDF[Filesystem PDF storage]
+    Service -. document write and rollback cleanup .-> PDF[Filesystem or Google Drive]
     Controller -. email after service commit .-> SMTP[SMTP email]
 ```
 
@@ -888,11 +890,11 @@ The HSQLDB integration tests demonstrate selected service commit, rollback, file
 A database transaction does not cover the whole business process. It does not cover:
 
 - PDF validation
-- Temporary or final filesystem writes
+- Filesystem or Google Drive document writes
 - SMTP delivery
 - Browser response rendering
 
-Therefore the application does not currently provide full ACID-style guarantees across database, filesystem, and email operations. Database atomicity and end-to-end business atomicity must be described separately.
+Therefore the application does not currently provide full ACID-style guarantees across database, document storage, and email operations. Database atomicity and end-to-end business atomicity must be described separately.
 
 ---
 
@@ -902,15 +904,9 @@ Therefore the application does not currently provide full ACID-style guarantees 
 
 ### Supporting PDF storage
 
-Supporting PDFs are stored below the web application resource directory as:
+Locally, supporting PDFs continue to be stored as `WEB-INF/uploadedForms/<Def_ID>.pdf`. On Heroku, PDFs are uploaded to the configured private Google Drive folder and each deferral stores its Drive file ID in PostgreSQL. Programme deferrals use one PDF for each generated deferral ID. Uploads are limited to 5 MB and checked for a `%PDF-` header and `%%EOF` marker; these checks do not replace full PDF parsing or malware scanning.
 
-```text
-resources/form/uploadedForms/<Def_ID>.pdf
-```
-
-One generated PDF filename is used for a module deferral. Programme deferrals use one PDF for each generated deferral ID. Files are stored below `WEB-INF/uploadedForms` under integer-generated names, outside public static resources. Uploads are limited to 5 MB and checked for a `%PDF-` header and `%%EOF` marker; these checks do not replace full PDF parsing or malware scanning.
-
-The transactional service creates files without overwriting existing files and registers cleanup for files created by the submission if the transaction rolls back. Cleanup failures are logged. Files are written before commit and can be visible before it; a process crash, unknown transaction outcome, or failed cleanup can still leave files and database records inconsistent. The filesystem is not a transactional resource.
+The transactional service registers cleanup for files created by a submission if its database transaction rolls back. Cleanup failures are logged. Neither the filesystem nor Google Drive is a transactional resource: process crashes, unknown upload or transaction outcomes, and failed cleanup can leave documents and database records inconsistent.
 
 ### Email notification
 
@@ -926,7 +922,7 @@ The following improvements are **not implemented**:
 - Prevent final publication when database work fails; coordinate final placement after successful commit
 - Recover from process crashes or failed rollback cleanup
 - Provide durable email delivery and retries
-- Store document metadata in a document-reference table
+- Provide durable reconciliation of document uploads and database records
 - Write transactional audit/decision-history records
 
 An HSQLDB test covers a file collision and rollback cleanup; it cannot prove crash recovery or SMTP delivery.
@@ -976,7 +972,7 @@ The original README grouped the desired scenarios under the labels below. These 
 |---|---|---|
 | S1 | Successful module and programme submissions commit their records | Module database submission and programme submission with documents tested |
 | S2-S3 | A failure after a submission write rolls back earlier writes | Batch DAO failure and programme document-collision rollback tested |
-| S4 | A later document-reference write failure rolls back earlier writes | Not applicable to the current schema: no document-reference table |
+| S4 | A later document-reference write failure rolls back earlier writes | PostgreSQL stores the Drive ID in the deferral record; real Drive failure handling remains unverified |
 | S5 | A checked exception rolls back submission | Document-collision `IOException` tested |
 | A1 | Successful approval commits the decision | Module deferral approval tested |
 | A2-A3 | Failure during or after a status write rolls back the decision | Injected failure after a status update tested |
@@ -1055,7 +1051,7 @@ The principal tables are:
 | `users` | Login accounts |
 | `user_roles` | Spring Security roles |
 
-Supporting PDFs are not stored in these tables. There is no document-reference table.
+Supporting PDF bytes are not stored in these tables. PostgreSQL deferral records store Drive file IDs; local MySQL continues to use filesystem names and has no document-reference table.
 
 ### Deferral status
 
@@ -1313,7 +1309,7 @@ The application was not launched with the `spring_project` seed accounts. The id
 | View layer | Jakarta JSP and Tags, Spring view definitions and shared layout |
 | Validation | Jakarta Validation 3.1 / Hibernate Validator 9.2.0.Final |
 | Local database | Application port 3307: MySQL 5.7; separate MySQL 8.4 installation; Connector/J 9.7.0 |
-| Cloud database | PostgreSQL through `DATABASE_URL`; JDBC driver 42.7.15 (not validated in this migration) |
+| Cloud database | PostgreSQL through `DATABASE_URL`; JDBC driver 42.7.15 (Heroku deployment not yet validated) |
 | Test database | HSQLDB 2.7.4; isolated MySQL 5.7 and 8.4 for selected tests |
 | Testing | JUnit 4.13.2, DBUnit 3.5.3, Spring Test DBUnit 1.1.0, Selenium 4.54.0 |
 | Embedded server | Apache Tomcat 11.0.29 |
@@ -1355,9 +1351,42 @@ MySQL Workbench 8.0 is a client, not the database server. Although MySQL Server 
 
 ### PostgreSQL
 
-`HerokuDataSourceFactory` constructs a PostgreSQL JDBC data source when `DATABASE_URL` is set. The environment variable takes precedence over local properties.
+Heroku uses PostgreSQL; local development continues to use MySQL and the existing `prop.properties`. When `DATABASE_URL` is set, `HerokuDataSourceFactory` selects PostgreSQL instead of the local properties. Unset `DATABASE_URL` to use the local MySQL configuration.
 
-The expected format is `postgres://user:password@host:port/database`. Set it in the deployment environment; a local `prop.properties` file is not required when it is supplied.
+Provision Heroku Postgres for the application and use its `DATABASE_URL` config var. Heroku normally supplies this when the database is attached; otherwise configure it through Heroku's config vars. The expected format is `postgres://user:password@host:port/database`, optionally with JDBC PostgreSQL connection options such as `?sslmode=require`. Do not commit the URL or credentials, print them in logs, or paste them into shell history.
+
+Create the schema **once in a new, empty PostgreSQL 18 database with ICU support** using [`DatabaseSetup-postgresql.sql`](./DatabaseSetup-postgresql.sql). PostgreSQL 18 is required for the existing programme-code `LIKE` query with a case-insensitive ICU collation. For example, with `psql` installed and `DATABASE_URL` securely available in the environment:
+
+```powershell
+psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f DatabaseSetup-postgresql.sql
+```
+
+Confirm the target is the intended Heroku database before running the command. The script creates the eleven tables in a transaction; it is not an upgrade script and must not be rerun against an existing schema. It adds PostgreSQL triggers for the legacy `deferrals.Module_ID` relationship because `modules.Module_ID` is not unique. It does not modify MySQL or copy or seed any records. Provision initial accounts and roles securely before use; the MySQL development accounts and passwords are not included.
+
+**Verification and limitations:** the schema, connection via `DATABASE_URL`, user/role reads, and representative module and programme deferral inserts were checked against an isolated PostgreSQL 18 instance using synthetic data. The schema uses a case- and accent-insensitive ICU collation for usernames and student, lecturer, programme and module identifiers, including their related foreign-key columns. Password comparisons remain exact. Email addresses are stored and retrieved but are not used in repository comparison queries. ICU is not identical to MySQL `utf8_general_ci` for every Unicode character or trailing-space comparison; other text columns, including approval statuses, retain PostgreSQL's default collation. Heroku itself and complete collation parity have not yet been verified.
+
+### Heroku Google Drive storage
+
+Heroku dynos select Google Drive storage automatically and require `DATABASE_URL`; local development continues to use the existing filesystem without Google credentials. Configure these Heroku Config Vars:
+
+| Variable | Purpose |
+|---|---|
+| `GOOGLE_DRIVE_FOLDER_ID` | ID of the existing Drive folder |
+| `GOOGLE_OAUTH_CLIENT_ID` | OAuth client ID |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth client secret |
+| `GOOGLE_OAUTH_REFRESH_TOKEN` | Offline refresh token for the shared Google account |
+
+Enable the Drive API, grant the shared account access to the folder, and authorize the OAuth client for the Drive access required by that folder (the `https://www.googleapis.com/auth/drive` scope provides access to an existing shared folder). Client credentials JSON alone does not provide a refresh token: obtain one with offline access for the shared account. Google may expire refresh tokens for external OAuth apps in testing mode after seven days. Keep secrets out of source control and logs; the ignored `assets/oauth` directory is not packaged into the WAR. A missing setting prevents Heroku startup rather than falling back to temporary storage.
+
+The PostgreSQL setup script includes `deferrals.Drive_File_ID`. If the PostgreSQL schema was created before this change, add this column to that PostgreSQL database before deploying:
+
+```sql
+ALTER TABLE deferrals ADD COLUMN Drive_File_ID varchar(255);
+```
+
+Google Drive upload and download have not been verified against the real folder. Configure SMTP using the settings below and verify delivery; notification failures are not retried durably.
+
+The optional `PostgresqlCompatibilityTest` is intended only for a disposable database initialized with the schema above. Set `DEFERMENT_POSTGRES_TEST_URL` to its PostgreSQL URL and run `mvn -Dtest=PostgresqlCompatibilityTest test`. The test rolls back its synthetic records, but PostgreSQL identity sequences can still advance. Never point it at a production database.
 
 ### SMTP
 

@@ -54,6 +54,8 @@ public interface DeferralService {
 	 */
 	public Deferral getDeferral(int id);
 
+	String getDriveFileId(int id);
+
 	/**
 	 * This is the method to be used to list down all the records from the
 	 * deferral table.

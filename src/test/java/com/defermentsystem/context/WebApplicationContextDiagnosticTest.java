@@ -61,7 +61,8 @@ public class WebApplicationContextDiagnosticTest {
 			"userAccountController" };
 
 	private static final String[] SERVICE_BEANS = {
-			"assignmentServiceImpl", "deferralServiceImpl", "lecturerServiceImpl", "moduleServiceImpl",
+			"assignmentServiceImpl", "deferralServiceImpl", "googleDriveDocumentStorage",
+			"lecturerServiceImpl", "moduleServiceImpl",
 			"programmeServiceImpl", "registrationServiceImpl",
 			"semesterServiceImpl", "studentServiceImpl", "userAccountServiceImpl" };
 

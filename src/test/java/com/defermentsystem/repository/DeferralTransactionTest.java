@@ -1,12 +1,15 @@
 package com.defermentsystem.repository;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -15,6 +18,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -35,6 +40,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestExecutionListeners;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
@@ -46,6 +52,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 
 import com.defermentsystem.exceptions.InvalidDeferralStateException;
 import com.defermentsystem.service.DeferralServiceImpl;
+import com.defermentsystem.service.GoogleDriveDocumentStorage;
 import com.github.springtestdbunit.DbUnitTestExecutionListener;
 import com.github.springtestdbunit.annotation.DatabaseOperation;
 import com.github.springtestdbunit.annotation.DatabaseSetup;
@@ -188,6 +195,73 @@ public class DeferralTransactionTest {
 			assertEquals("R0020934", new JdbcTemplate(dataSource).queryForObject(
 					"select Student_ID from deferrals where Def_ID=?", String.class, id));
 			assertEquals("test document", new String(Files.readAllBytes(directory.resolve(id + ".pdf")), StandardCharsets.UTF_8));
+		}
+	}
+
+	@Test
+	@DatabaseSetup(value = "classpath:databaseEntries.xml", type = DatabaseOperation.CLEAN_INSERT)
+	public void driveReferencesCommitAndUploadedFilesAreRemovedOnRollback() throws Exception {
+		DeferralServiceImpl service = applicationContext.getBean("deferralServiceImpl", DeferralServiceImpl.class);
+		Object target = ((Advised) service).getTargetSource().getTarget();
+		Object original = ReflectionTestUtils.getField(target, "driveStorage");
+		FakeDrive drive = new FakeDrive();
+		ReflectionTestUtils.setField(target, "driveStorage", drive);
+		try {
+			byte[] document = "test document".getBytes(StandardCharsets.UTF_8);
+			int id = service.submitModuleDeferral("R0004444", "COMP8040", 24248, document, null);
+			String fileId = new JdbcTemplate(dataSource).queryForObject(
+					"select Drive_File_ID from deferrals where Def_ID=?", String.class, id);
+			assertEquals("file-1", fileId);
+			assertArrayEquals(document, drive.open(fileId).readAllBytes());
+
+			drive.failOnUpload = 3;
+			try {
+				service.submitProgrammeDeferral("R0020934", "KCLDC_Y4", document, null);
+				fail("Expected Drive upload failure");
+			} catch (IOException expected) {
+				assertFalse(drive.files.containsKey("file-2"));
+				assertTrue(drive.files.containsKey("file-1"));
+			}
+			assertEquals(Integer.valueOf(0), new JdbcTemplate(dataSource).queryForObject(
+					"select count(*) from deferrals where Student_ID=?", Integer.class, "R0020934"));
+		} finally {
+			ReflectionTestUtils.setField(target, "driveStorage", original);
+		}
+	}
+
+	private static class FakeDrive extends GoogleDriveDocumentStorage {
+		private final Map<String, byte[]> files = new HashMap<String, byte[]>();
+		private int uploads;
+		private int failOnUpload;
+
+		FakeDrive() {
+			super(new MockEnvironment());
+		}
+
+		@Override
+		public boolean isEnabled() {
+			return true;
+		}
+
+		@Override
+		public String upload(int deferralId, byte[] document) throws IOException {
+			uploads++;
+			if (uploads == failOnUpload) {
+				throw new IOException("Controlled upload failure");
+			}
+			String id = "file-" + uploads;
+			files.put(id, document);
+			return id;
+		}
+
+		@Override
+		public InputStream open(String id) {
+			return new ByteArrayInputStream(files.get(id));
+		}
+
+		@Override
+		public void delete(String id) {
+			files.remove(id);
 		}
 	}
 

@@ -169,6 +169,10 @@ public interface DeferralDAO {
 	/** Records that the supporting document was received for the given module-level deferrals. */
 	void markDocumentReceived(List<Integer> deferralIds, Integer groupId);
 
+	void setDriveFileId(int deferralId, String fileId);
+
+	String getDriveFileId(int deferralId);
+
 	int countActiveModuleDeferrals(String studentId);
 
 	int countActiveProgrammeApplications(String studentId);

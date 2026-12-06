@@ -78,3 +78,7 @@ src/main/webapp/resources/form/uploadedForms/*
 *.old
 *.tmp
 *~
+
+# Google OAuth credentials
+/assets/oauth/
+/assets/images/client_secret_*.json

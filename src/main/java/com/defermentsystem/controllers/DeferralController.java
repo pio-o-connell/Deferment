@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -48,6 +49,7 @@ import com.defermentsystem.domain.Module;
 import com.defermentsystem.domain.Programme;
 import com.defermentsystem.domain.Student;
 import com.defermentsystem.service.DeferralService;
+import com.defermentsystem.service.GoogleDriveDocumentStorage;
 import com.defermentsystem.service.LecturerService;
 import com.defermentsystem.service.ModuleService;
 import com.defermentsystem.service.ProgrammeService;
@@ -78,6 +80,8 @@ public class DeferralController {
 	private ServletContext servletContext;
 	@Autowired
 	private Mail mail;
+	@Autowired
+	private GoogleDriveDocumentStorage driveStorage;
 
 	/*
 	 * Only these fields may be bound from a submitted form. Identity, lecturer assignment, decision and
@@ -334,6 +338,9 @@ public class DeferralController {
 	}
 
 	private Path uploadDirectory() throws IOException {
+		if (driveStorage != null && driveStorage.isEnabled()) {
+			return null;
+		}
 		String root = servletContext.getRealPath("/");
 		if (root == null) {
 			throw new IOException("The deployed application has no filesystem path for uploaded forms.");
@@ -514,6 +521,19 @@ public class DeferralController {
 			Principal principal = request.getUserPrincipal();
 			Deferral deferral = deferralService.getDeferral(id);
 			assertCanAccessDeferral(principal, deferral);
+			if (driveStorage != null && driveStorage.isEnabled()) {
+				try (InputStream input = driveStorage.open(deferralService.getDriveFileId(id));
+						OutputStream output = response.getOutputStream()) {
+					response.setContentType("application/pdf");
+					response.setHeader("Content-Disposition",
+							String.format("attachment; filename=\"%s.pdf\"", id));
+					response.setHeader("X-Content-Type-Options", "nosniff");
+					response.setHeader("Cache-Control", "private, no-store");
+					input.transferTo(output);
+					output.flush();
+				}
+				return;
+			}
 			String applicationRoot = servletContext.getRealPath("/");
 			if (applicationRoot == null) {
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

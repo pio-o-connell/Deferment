@@ -40,6 +40,8 @@ public class DeferralServiceImpl implements DeferralService {
 	private DeferralDAO deferralDAO;
 	@Autowired(required = false)
 	private LecturerDAO lecturerDAO;
+	@Autowired
+	private GoogleDriveDocumentStorage driveStorage;
 	
 	@Override
 	public void setDeferralDAO(DeferralDAO deferralDAO) {
@@ -94,6 +96,11 @@ public class DeferralServiceImpl implements DeferralService {
 	@Override
 	public Deferral getDeferral(int id) {
 		return deferralDAO.getDeferral(id);
+	}
+
+	@Override
+	public String getDriveFileId(int id) {
+		return deferralDAO.getDriveFileId(id);
 	}
 
 	@Override
@@ -356,12 +363,16 @@ public class DeferralServiceImpl implements DeferralService {
 	}
 
 	private void validateSubmissionDocument(byte[] document, Path uploadDirectory) {
-		if (document == null || document.length == 0 || uploadDirectory == null) {
+		if (document == null || document.length == 0 || (uploadDirectory == null && !driveStorage.isEnabled())) {
 			throw new IllegalArgumentException("A supporting document and upload directory are required.");
 		}
 	}
 
 	private void writeDocuments(List<Integer> ids, byte[] document, Path uploadDirectory) throws IOException {
+		if (driveStorage.isEnabled()) {
+			writeDriveDocuments(ids, document);
+			return;
+		}
 		final List<Path> createdFiles = new ArrayList<Path>();
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override
@@ -385,6 +396,31 @@ public class DeferralServiceImpl implements DeferralService {
 			Files.createFile(file);
 			createdFiles.add(file);
 			Files.write(file, document, StandardOpenOption.WRITE);
+		}
+	}
+
+	private void writeDriveDocuments(List<Integer> ids, byte[] document) throws IOException {
+		final List<String> createdFiles = new ArrayList<String>();
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				if (status == TransactionSynchronization.STATUS_ROLLED_BACK) {
+					for (String fileId : createdFiles) {
+						try {
+							driveStorage.delete(fileId);
+						} catch (IOException e) {
+							logger.error("Could not remove a Google Drive document after deferral rollback", e);
+						}
+					}
+				} else if (status != TransactionSynchronization.STATUS_COMMITTED) {
+					logger.error("Deferral transaction outcome is unknown; inspect uploaded Google Drive documents");
+				}
+			}
+		});
+		for (Integer id : ids) {
+			String fileId = driveStorage.upload(id, document);
+			createdFiles.add(fileId);
+			deferralDAO.setDriveFileId(id, fileId);
 		}
 	}
 

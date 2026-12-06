@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -19,8 +21,14 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockServletContext;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mail.MailSendException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -39,6 +47,7 @@ import com.defermentsystem.domain.Mail;
 import com.defermentsystem.domain.Module;
 import com.defermentsystem.domain.Student;
 import com.defermentsystem.service.DeferralService;
+import com.defermentsystem.service.GoogleDriveDocumentStorage;
 import com.defermentsystem.service.ModuleService;
 import com.defermentsystem.service.ProgrammeService;
 import com.defermentsystem.service.StudentService;
@@ -47,6 +56,55 @@ public class DeferralControllerTest {
 
 	@Rule
 	public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
+	@Test
+	public void driveDownloadChecksAuthorisationBeforeRetrievingDocument() throws Exception {
+		final int[] reads = { 0 };
+		GoogleDriveDocumentStorage drive = new GoogleDriveDocumentStorage(new MockEnvironment()) {
+			@Override
+			public boolean isEnabled() { return true; }
+			@Override
+			public InputStream open(String id) {
+				reads[0]++;
+				return new ByteArrayInputStream("test pdf".getBytes(StandardCharsets.UTF_8));
+			}
+		};
+		DeferralService deferrals = proxy(DeferralService.class, (proxy, method, args) -> {
+			if ("getDeferral".equals(method.getName())) {
+				return new Deferral(1, "STUDENT", "LECTURER", "PROG", "MODULE");
+			}
+			if ("getDriveFileId".equals(method.getName())) {
+				return "test-file";
+			}
+			throw new AssertionError("Unexpected call: " + method.getName());
+		});
+		DeferralController controller = new DeferralController();
+		ReflectionTestUtils.setField(controller, "deferralService", deferrals);
+		ReflectionTestUtils.setField(controller, "driveStorage", drive);
+		try {
+			SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+					"OTHER", "unused", AuthorityUtils.createAuthorityList("ROLE_USER")));
+			MockHttpServletRequest request = new MockHttpServletRequest();
+			request.setUserPrincipal(principal("OTHER"));
+			try {
+				controller.downloadWithdrawalForm(1, request, new MockHttpServletResponse());
+				fail("Expected access denial");
+			} catch (AccessDeniedException expected) {
+				assertEquals(0, reads[0]);
+			}
+
+			SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+					"STUDENT", "unused", AuthorityUtils.createAuthorityList("ROLE_USER")));
+			request.setUserPrincipal(principal("STUDENT"));
+			MockHttpServletResponse response = new MockHttpServletResponse();
+			controller.downloadWithdrawalForm(1, request, response);
+			assertEquals("test pdf", response.getContentAsString());
+			assertEquals("application/pdf", response.getContentType());
+			assertEquals(1, reads[0]);
+		} finally {
+			SecurityContextHolder.clearContext();
+		}
+	}
 
 	@Test
 	public void studentCannotSubmitForAnotherStudent() {

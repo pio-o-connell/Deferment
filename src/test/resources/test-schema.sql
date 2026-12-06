@@ -61,6 +61,7 @@ CREATE TABLE deferrals (
     Reason VARCHAR(1000),
     Submitted_At TIMESTAMP,
     Document_Received_At TIMESTAMP,
+    Drive_File_ID VARCHAR(255),
     Decision_At TIMESTAMP,
     Withdrawn_At TIMESTAMP,
     Archived_At TIMESTAMP,

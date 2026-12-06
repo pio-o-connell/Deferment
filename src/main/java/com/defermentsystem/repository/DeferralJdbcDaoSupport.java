@@ -409,6 +409,20 @@ public class DeferralJdbcDaoSupport extends JdbcDaoSupport implements
 		}
 	}
 
+	@Override
+	public void setDriveFileId(int deferralId, String fileId) {
+		int updated = getJdbcTemplate().update("update deferrals set Drive_File_ID=? where Def_ID=?", fileId, deferralId);
+		if (updated != 1) {
+			throw new IllegalStateException("Could not save the document reference for deferral " + deferralId);
+		}
+	}
+
+	@Override
+	public String getDriveFileId(int deferralId) {
+		return getJdbcTemplate().queryForObject(
+				"select Drive_File_ID from deferrals where Def_ID=?", String.class, deferralId);
+	}
+
 	@SuppressWarnings("unchecked")
 	@Override
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)

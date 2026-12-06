@@ -9,13 +9,39 @@ import org.springframework.core.io.FileSystemResourceLoader;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockServletContext;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.support.XmlWebApplicationContext;
 
+import com.google.api.client.http.ByteArrayContent;
+import com.google.api.services.drive.Drive;
+
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.defermentsystem.service.GoogleDriveDocumentStorage;
+
 public class DatabaseConfigurationTest {
+
+    @Test
+    public void driveConfigurationIsRequiredOnlyOnHeroku() throws Exception {
+        assertFalse(new GoogleDriveDocumentStorage(new MockEnvironment()).isEnabled());
+        MockEnvironment heroku = new MockEnvironment().withProperty("DYNO", "web.1")
+                .withProperty("DATABASE_URL", "postgres://user:password@db.example:5432/deferment");
+        assertThrows(IllegalStateException.class, () -> new GoogleDriveDocumentStorage(heroku));
+        heroku.withProperty("GOOGLE_DRIVE_FOLDER_ID", "test-folder")
+                .withProperty("GOOGLE_OAUTH_CLIENT_ID", "test-client")
+                .withProperty("GOOGLE_OAUTH_CLIENT_SECRET", "test-secret")
+                .withProperty("GOOGLE_OAUTH_REFRESH_TOKEN", "test-token");
+        GoogleDriveDocumentStorage storage = new GoogleDriveDocumentStorage(heroku);
+        assertTrue(storage.isEnabled());
+        Drive drive = (Drive) ReflectionTestUtils.getField(storage, "drive");
+        Drive.Files.Create upload = drive.files().create(new com.google.api.services.drive.model.File().setName("test.pdf"),
+                new ByteArrayContent("application/pdf", new byte[] { 1 })).setSupportsAllDrives(true);
+        assertTrue(upload.getSupportsAllDrives());
+    }
 
     @Test
     public void herokuStartsWithoutLocalProperties() {
@@ -29,6 +55,22 @@ public class DatabaseConfigurationTest {
             assertEquals("jdbc:postgresql://db.example:5432/deferment", dataSource.getUrl());
             assertEquals("user", dataSource.getUsername());
             assertEquals("password", dataSource.getPassword());
+        } finally {
+            context.close();
+        }
+    }
+
+    @Test
+    public void herokuPreservesConnectionOptionsAndEncodedCredentials() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("DATABASE_URL", "postgresql://test%3Auser:p%3Aa%2Bss@db.example/deferment?sslmode=require");
+        XmlWebApplicationContext context = createContext(environment);
+        try {
+            context.refresh();
+            DriverManagerDataSource dataSource = context.getBean("dataSource", DriverManagerDataSource.class);
+            assertEquals("jdbc:postgresql://db.example/deferment?sslmode=require", dataSource.getUrl());
+            assertEquals("test:user", dataSource.getUsername());
+            assertEquals("p:a+ss", dataSource.getPassword());
         } finally {
             context.close();
         }

@@ -1,9 +1,13 @@
 package com.defermentsystem.context;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.stream.Stream;
+
+import javax.imageio.ImageIO;
 
 import org.apache.jasper.JspC;
 import org.junit.Rule;
@@ -32,6 +36,16 @@ public class JspCompilationTest {
 		long sources = countFiles(webRoot.toPath(), ".jsp");
 		assertTrue("No JSP sources were found", sources > 0);
 		assertEquals("Every JSP must compile", sources, countFiles(generated.toPath(), "_jsp.class"));
+	}
+
+	@Test
+	public void sharedLayoutReferencesServedFavicon() throws Exception {
+		Path webRoot = Paths.get("src", "main", "webapp");
+		String layout = new String(Files.readAllBytes(
+				webRoot.resolve("WEB-INF/jsp/templating/layout.jsp")), StandardCharsets.UTF_8);
+		assertTrue(layout.contains("rel=\"icon\" type=\"image/jpeg\" href=\"<c:url value=\"/resources/images/favicon-2.jpg\" />\""));
+		assertTrue("Favicon must be a readable image",
+				ImageIO.read(webRoot.resolve("resources/images/favicon-2.jpg").toFile()) != null);
 	}
 
 	private long countFiles(Path directory, String suffix) throws Exception {

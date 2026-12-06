@@ -5,6 +5,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title><c:out value="${layoutTitle}" /> | Deferment</title>
+	<link rel="icon" type="image/jpeg" href="<c:url value="/resources/images/favicon-2.jpg" />">
 	<link href="<c:url value="/resources/css/Group2.css" />" rel="stylesheet">
 	<script src="<c:url value="/resources/js/admin.js" />" defer></script></head>
 <body>
