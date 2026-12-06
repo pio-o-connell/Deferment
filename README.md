@@ -38,6 +38,11 @@ All repository changes described here are local. No commit, push, or deployment 
       - [Admin Programmes](#admin-programmes)
       - [Admin Users](#admin-users)
       - [Admin Assignments](#admin-assignments)
+  - [**Frontend Design and Visual Identity**](#frontend-design-and-visual-identity)
+    - [**Colour Scheme**](#colour-scheme)
+    - [**General Interface Pattern**](#general-interface-pattern)
+    - [**Typography**](#typography)
+    - [**Responsive Design**](#responsive-design)
   - [1. Project Overview](#1-project-overview)
     - [Migration and compatibility](#migration-and-compatibility)
   - [Quality Enhancement Programme](#quality-enhancement-programme)
@@ -349,10 +354,95 @@ All repository changes described here are local. No commit, push, or deployment 
 
 </details>
 
+---
 
+## **Frontend Design and Visual Identity**
 
+### **Colour Scheme**
 
+Deferment uses a restrained green and neutral colour palette to provide a clean, consistent interface. Green is used for branding, navigation, buttons and interactive elements, while off-white and white provide the page and content backgrounds.
 
+| Swatch | Colour | Hexadecimal | Purpose |
+| ----- | ----- | ----- | ----- |
+| <table><tr><td width="12" height="12" bgcolor="#f5f4ef">&nbsp;</td></tr></table> | Page Background | `#f5f4ef` | Main page background |
+| <table><tr><td width="12" height="12" bgcolor="#ffffff">&nbsp;</td></tr></table> | White | `#ffffff` | Content surfaces and panels |
+| <table><tr><td width="12" height="12" bgcolor="#292d2b">&nbsp;</td></tr></table> | Primary Text | `#292d2b` | Main text |
+| <table><tr><td width="12" height="12" bgcolor="#69736b">&nbsp;</td></tr></table> | Muted Grey | `#69736b` | Secondary text and supporting information |
+| <table><tr><td width="12" height="12" bgcolor="#386747">&nbsp;</td></tr></table> | Accent Green | `#386747` | Primary buttons and interactive elements |
+| <table><tr><td width="12" height="12" bgcolor="#294d35">&nbsp;</td></tr></table> | Dark Green | `#294d35` | Hover states and darker accents |
+| <table><tr><td width="12" height="12" bgcolor="#e5e4dc">&nbsp;</td></tr></table> | Border | `#e5e4dc` | Borders and separators |
+| <table><tr><td width="12" height="12" bgcolor="#edf5ee">&nbsp;</td></tr></table> | Soft Green | `#edf5ee` | Highlighted backgrounds |
+| <table><tr><td width="12" height="12" bgcolor="#1d4632">&nbsp;</td></tr></table> | Deep Teal Green | `#1d4632` | Navigation and supporting accents |
+| <table><tr><td width="12" height="12" bgcolor="#285c43">&nbsp;</td></tr></table> | Deep Green | `#285c43` | Secondary green accents |
+| <table><tr><td width="12" height="12" bgcolor="#a63d3d">&nbsp;</td></tr></table> | Danger Red | `#a63d3d` | Errors and destructive actions |
+| <table><tr><td width="12" height="12" bgcolor="#8a641c">&nbsp;</td></tr></table> | Warning Brown | `#8a641c` | Warning messages |
+
+The design uses whitespace, subtle borders and restrained colour contrasts to maintain a clear visual hierarchy.
+
+### **General Interface Pattern**
+
+The application uses a shared, responsive page layout to maintain a consistent appearance across public, student, lecturer and administrator areas.
+
+The main interface consists of:
+
+1. **Branding header** – application identity and logo.  
+2. **Horizontal navigation** – primary navigation links, with an underline indicating the active page.  
+3. **Account bar** – authenticated-user information and role identification.  
+4. **Main content area** – page headings and application content.  
+5. **Footer** – shared footer information.
+
+Common interface components include:
+
+* Consistent primary and secondary buttons.  
+* Standardised forms and input controls.  
+* Responsive data tables.  
+* Content panels and cards.  
+* Status indicators for application decisions.  
+* Success, warning and error notifications.  
+* Modal dialogs for selected actions.  
+* Consistent action buttons and navigation indicators.
+
+The shared layout and stylesheet ensure that the different application roles have a consistent visual experience.
+
+### **Typography**
+
+Deferment uses two self-hosted typefaces to establish a clear distinction between headings and general application content.
+
+| Typeface | Usage |
+| ----- | ----- |
+| **Montserrat** | Application branding, page headings, section headings and prominent labels |
+| **Roboto** | Body text, forms, tables, navigation and general application content |
+
+The CSS font definitions provide fallback fonts for compatibility:
+
+\--font-body: "Roboto", "Segoe UI", Arial, sans-serif;  
+\--font-heading: "Montserrat", "Roboto", "Segoe UI", Arial, sans-serif;
+
+Both fonts are hosted locally within the application:
+
+* `resources/fonts/montserrat-latin.woff2`  
+* `resources/fonts/roboto-latin.woff2`
+
+Self-hosting avoids reliance on external font services.
+
+### **Responsive Design**
+
+The interface adapts to smaller screens using CSS media queries.
+
+The principal responsive breakpoint is `700px`.
+
+On smaller screens:
+
+* Page margins and content padding are reduced.  
+* Navigation spacing is adjusted.  
+* The account bar adapts to the available width.  
+* Forms and authentication panels remain within the viewport.  
+* Tables can scroll horizontally within their available space.  
+* Modal dialogs and detail layouts adapt to narrower screens.
+
+The responsive design retains the shared application layout while making the interface usable on desktop, tablet and mobile devices.
+
+---
 
 ## 1. Project Overview
 
