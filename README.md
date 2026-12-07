@@ -369,10 +369,6 @@ The main page uses the **rule of thirds** to create a balanced and visually inte
 
 [Image Color Picker](https://imagecolorpicker.com/) was used to help select the colour palette.
 
-The original image is:
-
-
-
 The resulting colour palette is shown below.
 
 <div style="margin-left: 40px;">
@@ -429,7 +425,7 @@ The palette above documents the original design reference. The current styleshee
 
 ### Typography
 
-Airline2026 uses two sans-serif font families to provide a clear visual hierarchy.
+Deferment uses two sans-serif font families to provide a clear visual hierarchy.
 
 - **Primary — Roboto:** body text, forms, flight results, passenger details, seat labels and booking information.
 - **Secondary — Montserrat:** page headings, section titles and selected navigation headings.
@@ -1528,16 +1524,20 @@ mvn -Pui-tests clean package `
 
 The base URL must use a loopback HTTP address because the suite starts a local server. Set `-Dselenium.headless=false` to show the browser during debugging; headless mode defaults to `true`.
 
-The six original Selenium classes and all 32 existing test methods are retained. The autonomous harness starts their prerequisites; it does not itself repair selectors or assertions. The restored tests do not currently capture screenshots automatically.
+The earlier Selenium execution exercised the six existing browser classes and is retained below as historical context. The autonomous harness starts their prerequisites; it does not itself repair selectors or assertions. The restored tests do not currently capture screenshots automatically.
 
 The six browser classes are excluded from the default Maven build. `HeadlessChromeDriverTest` remains in the normal build.
 
-Execution status:
+Execution status (separate from the default Maven package tests above):
 
-- The autonomous UI suite (`mvn -Pui-tests test-compile surefire:test@autonomous-ui-tests`) ran all 32 Selenium tests locally: 32 run, 0 failures, 0 errors, 0 skipped, exit code 0, about 140 s.
-- To reach this, the tests' navigation and selectors were updated for the redesigned UI (no "Menu Options" menu). Assertions changed: Programme title and modify-list size, the ` | Deferment` title suffix in Lecturer and Student tests, and the Deferral row count (now previous count + 1). The deferral "Download Deferral Form" click was removed and the student ID field is now prefilled and read-only.
+- Earlier execution: the autonomous UI suite (`mvn -Pui-tests test-compile surefire:test@autonomous-ui-tests`) ran 32 Selenium tests locally: 32 run, 0 failures, 0 errors, 0 skipped, exit code 0, about 140 s.
+- Subsequent Selenium execution: 41 tests run, 38 passed, 3 failed. This is a separate Selenium result; these failures are not part of the default Maven package results, and no cause or resolution is stated here.
+
+Historical context for the earlier 32-test run:
+
+- The tests' navigation and selectors were updated for the redesigned UI (no "Menu Options" menu). Assertions changed: Programme title and modify-list size, the ` | Deferment` title suffix in Lecturer and Student tests, and the Deferral row count (now previous count + 1). The deferral "Download Deferral Form" click was removed and the student ID field is now prefilled and read-only.
 - Seven JSPs that depended on jQuery were rewritten in plain JavaScript, and `DeferralJdbcDaoSupport` now requests generated keys on the module-deferral insert, which fixed an HSQLDB failure.
-- This validates the embedded Tomcat + HSQLDB UI-test setup only, not MySQL or every production workflow. The run was local; no GitHub Actions result exists.
+- That earlier run covered the embedded Tomcat + HSQLDB UI-test setup, not MySQL or every production workflow. It was local; no GitHub Actions result exists.
 
 ### GitHub Actions
 
@@ -1654,7 +1654,7 @@ Deferment/
 │   │           ├── root-context.xml
 │   │           ├── mvc-dispatcher-servlet.xml
 │   │           ├── spring-security.xml
-│   │           └── tiles.xml
+│   │           └── views.xml       # Spring JSP view definitions; uses the shared JSP layout
 │   └── test/
 │       ├── java/com/defermentsystem/
 │       └── resources/              # Including the HSQLDB test schema
