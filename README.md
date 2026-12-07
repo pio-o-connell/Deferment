@@ -4,9 +4,9 @@ A server-rendered Java/Spring MVC application for managing academic deferral req
 
 The application also manages supporting data for students, lecturers, programmes, modules, semesters, and registrations.
 
-This document describes the **current local implementation**. It distinguishes implemented behaviour from tested behaviour, outstanding work, and explicitly excluded functionality. See [Business Workflows](#7-business-workflows), [Transaction Test Matrix](#11-transaction-test-matrix), and [Security](#19-security) for important limitations.
+This document describes the **current Deferment application**, including the verified Heroku deployment. It distinguishes implemented behaviour from tested behaviour, outstanding work, and explicitly excluded functionality; deployment does not mean every external integration or workflow has been independently verified. See [Business Workflows](#7-business-workflows), [Transaction Test Matrix](#11-transaction-test-matrix), and [Security](#19-security) for important limitations.
 
-All repository changes described here are local. No commit, push, or deployment is implied by this implementation.
+The application has completed its Java 25/Jakarta migration and is deployed to Heroku. The project owner has verified the deployment.
 
 ## Contents
 
@@ -479,9 +479,9 @@ The application provides:
 - Admissions email notifications
 - JSP views composed with a shared layout
 
-The local migration targets Java 25, Spring MVC 7, Spring JDBC, Jakarta JSP and Tomcat 11. Apache Tiles has been replaced by Spring view definitions and a shared JSP layout. It is not a Spring Boot, REST, JPA, SPA, or microservices application.
+The application uses Java 25, Spring MVC 7, Spring JDBC, Jakarta JSP and embedded Tomcat 11. Apache Tiles has been replaced by Spring view definitions and a shared JSP layout. It is not a Spring Boot, REST, JPA, SPA, or microservices application.
 
-The migration is not yet production-ready. Selected tests passed on isolated embedded and standalone Tomcat deployments, but not all application workflows have been verified. The application's port 3307 is served by MySQL 5.7; a separate MySQL 8.4 server is also installed. Selected isolated MySQL 8.4 tests passed only after allowing a deprecated legacy foreign key during schema creation.
+The Java/Jakarta migration is complete, and the Heroku deployment has been verified by the project owner. The latest Maven package and runtime context diagnostic passed. Not all application workflows or external integrations have been independently verified. The application's local development port 3307 is served by MySQL 5.7; a separate MySQL 8.4 server is also installed. Selected isolated MySQL 8.4 tests passed only after allowing a deprecated legacy foreign key during schema creation.
 
 ### Migration and compatibility
 
@@ -502,7 +502,7 @@ This table compares the original Maven baseline with the current migration. The 
 | Hibernate Validator | 5.0.1.Final | 9.2.0.Final | Changed |
 | Embedded Tomcat | 8.5.23 | 11.0.29 | Changed |
 | MySQL Connector/J | 5.1.6 | 9.7.0 | Changed |
-| PostgreSQL JDBC | 9.4.1212 | 42.7.15 | Changed; isolated PostgreSQL checks passed, Heroku not yet validated |
+| PostgreSQL JDBC | 9.4.1212 | 42.7.15 | Changed; Heroku deployment verified, full PostgreSQL compatibility not independently verified |
 | HSQLDB test database | 2.0.0 | 2.7.4 | Changed |
 | DBUnit | 2.4.9 | 3.5.3 | Changed |
 | Spring Test DBUnit | 1.1.0 | 1.1.0 | Unchanged |
@@ -517,9 +517,9 @@ Maven 3.9.12 is the installed build tool and is not pinned as a Maven Wrapper ve
 
 ## Quality Enhancement Programme
 
-The local implementation is structured around the four objectives in the [Application Quality, Security, Transaction Integrity and Testing Enhancement Specification](<implementations/Deferment – Application Quality, Security, Transaction Integrity and Testing Enhancement Specification.md>). It retains the existing Java/Spring MVC architecture and improves selected areas incrementally.
+The application is structured around the four objectives in the [Application Quality, Security, Transaction Integrity and Testing Enhancement Specification](<implementations/Deferment – Application Quality, Security, Transaction Integrity and Testing Enhancement Specification.md>). It retains the existing Java/Spring MVC architecture and improves selected areas incrementally.
 
-| Objective | Current local status |
+| Objective | Current status |
 |---|---|
 | Security | JDBC authentication, BCrypt migration, role-aware dashboards, URL authorisation, CSRF protection, student ownership checks, and assigned-lecturer decision enforcement are implemented. Broad CRUD and all-role browser coverage remains incomplete. |
 | Transactions | Selected deferral submission and decision workflows use Spring transaction boundaries and conditional updates. HSQLDB and isolated MySQL tests provide selected evidence; MySQL concurrency and every administrator CRUD workflow are not fully verified. |
@@ -635,9 +635,11 @@ The child context scans only `com.defermentsystem.controllers`.
 
 <a id="parentchild-bean-visibility"></a>
 
-The child may access inherited beans from the parent. The parent cannot access child beans. Controllers therefore inject services from the parent, and services inject repositories from the parent.
+The child may access inherited infrastructure, services and repositories from the parent. The parent cannot access child beans. Controllers therefore inject services from the parent, and services inject repositories from the parent.
 
 Restricting each context's component scan prevents broad scanning from creating duplicate service and repository instances in both contexts. The Root context should not depend on MVC controllers.
+
+The latest runtime context diagnostic verified 10/10 Root services and 9/9 Root repositories, with 12/12 controllers in the MVC Child context. It found no controllers in Root, no services or repositories in Child, and no duplicate application component registrations. Required service-to-repository injection and repository transaction-proxy checks passed; the diagnostic passed.
 
 ### Dependency-injection lifecycle
 
@@ -859,7 +861,7 @@ Therefore the application does not currently provide full ACID-style guarantees 
 
 ### Supporting PDF storage
 
-Locally, supporting PDFs continue to be stored as `WEB-INF/uploadedForms/<Def_ID>.pdf`. On Heroku, PDFs are uploaded to the configured private Google Drive folder and each deferral stores its Drive file ID in PostgreSQL. Programme deferrals use one PDF for each generated deferral ID. Uploads are limited to 5 MB and checked for a `%PDF-` header and `%%EOF` marker; these checks do not replace full PDF parsing or malware scanning.
+For local development, supporting PDFs are stored as `WEB-INF/uploadedForms/<Def_ID>.pdf` when the filesystem storage configuration is used. The Heroku deployment is configured for private Google Drive storage, with Drive file IDs stored in PostgreSQL. Upload/download against the live Google Drive folder has not been independently verified. Programme deferrals use one PDF for each generated deferral ID. Uploads are limited to 5 MB and checked for a `%PDF-` header and `%%EOF` marker; these checks do not replace full PDF parsing or malware scanning.
 
 The transactional service registers cleanup for files created by a submission if its database transaction rolls back. Cleanup failures are logged. Neither the filesystem nor Google Drive is a transactional resource: process crashes, unknown upload or transaction outcomes, and failed cleanup can leave documents and database records inconsistent.
 
@@ -1261,17 +1263,18 @@ The application was not launched with the `spring_project` seed accounts. The id
 | Security | Spring Security 7.2.0 |
 | Persistence | Spring JDBC / `JdbcTemplate` / `JdbcDaoSupport` |
 | Transaction management | Spring `DataSourceTransactionManager` |
-| View layer | Jakarta JSP and Tags, Spring view definitions and shared layout |
+| Spring configuration | XML-based Root, MVC, and Security configuration |
+| View layer | Jakarta JSP / JSTL, Spring view definitions and shared layout |
 | Validation | Jakarta Validation 3.1 / Hibernate Validator 9.2.0.Final |
 | Local database | Application port 3307: MySQL 5.7; separate MySQL 8.4 installation; Connector/J 9.7.0 |
-| Cloud database | PostgreSQL through `DATABASE_URL`; JDBC driver 42.7.15 (Heroku deployment not yet validated) |
-| Test database | HSQLDB 2.7.4; isolated MySQL 5.7 and 8.4 for selected tests |
+| Cloud/deployment database | PostgreSQL through `DATABASE_URL`; JDBC driver 42.7.15 |
+| Test database | HSQLDB 2.7.4 for integration tests; isolated MySQL 5.7 and 8.4 for selected tests |
 | Testing | JUnit 4.13.2, DBUnit 3.5.3, Spring Test DBUnit 1.1.0, Selenium 4.54.0 |
-| Embedded server | Apache Tomcat 11.0.29 |
+| Servlet and embedded server | Jakarta Servlet 6.1.0; Apache Tomcat 11.0.29 |
 | Mail | Jakarta Mail 2.0.5 |
 | File upload | Jakarta Servlet multipart handling |
 | Logging | SLF4J 2 and Logback |
-| Build | Maven 3, WAR packaging |
+| Build and deployment | Maven WAR packaging; Heroku Procfile launches the application on embedded Tomcat 11 with Java 25 |
 
 ---
 
@@ -1306,9 +1309,9 @@ MySQL Workbench 8.0 is a client, not the database server. Although MySQL Server 
 
 ### PostgreSQL
 
-Heroku uses PostgreSQL; local development continues to use MySQL and the existing `prop.properties`. When `DATABASE_URL` is set, `HerokuDataSourceFactory` selects PostgreSQL instead of the local properties. Unset `DATABASE_URL` to use the local MySQL configuration.
+The deployed Heroku application uses PostgreSQL; local development continues to use MySQL and the existing `prop.properties`. When `DATABASE_URL` is set, `HerokuDataSourceFactory` selects PostgreSQL instead of the local properties. Unset `DATABASE_URL` to use the local MySQL configuration.
 
-Provision Heroku Postgres for the application and use its `DATABASE_URL` config var. Heroku normally supplies this when the database is attached; otherwise configure it through Heroku's config vars. The expected format is `postgres://user:password@host:port/database`, optionally with JDBC PostgreSQL connection options such as `?sslmode=require`. Do not commit the URL or credentials, print them in logs, or paste them into shell history.
+For a new Heroku environment, attach/provision Heroku Postgres and use its `DATABASE_URL` config var. Heroku normally supplies this when the database is attached; otherwise configure it through Heroku's config vars. The expected format is `postgres://user:password@host:port/database`, optionally with JDBC PostgreSQL connection options such as `?sslmode=require`. Do not commit the URL or credentials, print them in logs, or paste them into shell history.
 
 Create the schema **once in a new, empty PostgreSQL 18 database with ICU support** using [`DatabaseSetup-postgresql.sql`](./DatabaseSetup-postgresql.sql). PostgreSQL 18 is required for the existing programme-code `LIKE` query with a case-insensitive ICU collation. For example, with `psql` installed and `DATABASE_URL` securely available in the environment:
 
@@ -1318,7 +1321,7 @@ psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f DatabaseSetup-postgresql.sql
 
 Confirm the target is the intended Heroku database before running the command. The script creates the eleven tables in a transaction; it is not an upgrade script and must not be rerun against an existing schema. It adds PostgreSQL triggers for the legacy `deferrals.Module_ID` relationship because `modules.Module_ID` is not unique. It does not modify MySQL or copy or seed any records. Provision initial accounts and roles securely before use; the MySQL development accounts and passwords are not included.
 
-**Verification and limitations:** the schema, connection via `DATABASE_URL`, user/role reads, and representative module and programme deferral inserts were checked against an isolated PostgreSQL 18 instance using synthetic data. The schema uses a case- and accent-insensitive ICU collation for usernames and student, lecturer, programme and module identifiers, including their related foreign-key columns. Password comparisons remain exact. Email addresses are stored and retrieved but are not used in repository comparison queries. ICU is not identical to MySQL `utf8_general_ci` for every Unicode character or trailing-space comparison; other text columns, including approval statuses, retain PostgreSQL's default collation. Heroku itself and complete collation parity have not yet been verified.
+**Verification and limitations:** the schema, connection via `DATABASE_URL`, user/role reads, and representative module and programme deferral inserts were checked against an isolated PostgreSQL 18 instance using synthetic data. The Heroku application deployment has been verified by the project owner; these isolated checks do not establish that every PostgreSQL workflow or collation edge case has been independently verified against the deployed database. The schema uses a case- and accent-insensitive ICU collation for usernames and student, lecturer, programme and module identifiers, including their related foreign-key columns. Password comparisons remain exact. Email addresses are stored and retrieved but are not used in repository comparison queries. ICU is not identical to MySQL `utf8_general_ci` for every Unicode character or trailing-space comparison; other text columns, including approval statuses, retain PostgreSQL's default collation.
 
 ### Heroku Google Drive storage
 
@@ -1333,7 +1336,7 @@ Heroku dynos select Google Drive storage automatically and require `DATABASE_URL
 
 Enable the Drive API, grant the shared account access to the folder, and authorize the OAuth client for the Drive access required by that folder (the `https://www.googleapis.com/auth/drive` scope provides access to an existing shared folder). Client credentials JSON alone does not provide a refresh token: obtain one with offline access for the shared account. Google may expire refresh tokens for external OAuth apps in testing mode after seven days. Keep secrets out of source control and logs; the ignored `assets/oauth` directory is not packaged into the WAR. A missing setting prevents Heroku startup rather than falling back to temporary storage.
 
-The PostgreSQL setup script includes `deferrals.Drive_File_ID`. If the PostgreSQL schema was created before this change, add this column to that PostgreSQL database before deploying:
+The PostgreSQL setup script includes `deferrals.Drive_File_ID`. If using a PostgreSQL schema created before this change, add this column before running the application against that schema:
 
 ```sql
 ALTER TABLE deferrals ADD COLUMN Drive_File_ID varchar(255);
@@ -1359,7 +1362,7 @@ Configure SMTP outside source control. The application reads these environment v
 | `SMTP_TEST_MODE` | Route notifications to test recipient | `false` |
 | `SMTP_TEST_RECIPIENT` | Test-only recipient override | Empty; required when test mode is enabled |
 
-For an explicitly authorized delivery test, set `SMTP_TEST_MODE=true` and `SMTP_TEST_RECIPIENT=connuineill@gmail.com`, configure a test SMTP account and sender, then submit synthetic data. Unit tests use a recording fake sender and verify the configured recipient; they do not send email. No live SMTP settings were present during this implementation, so real delivery has not been verified and no message was sent.
+For an explicitly authorized delivery test, set `SMTP_TEST_MODE=true` and `SMTP_TEST_RECIPIENT=<test-recipient>`, configure a test SMTP account and sender, then submit synthetic data. Unit tests use a recording fake sender and verify the configured recipient; they do not send email. Live SMTP delivery has not been independently verified, and no message was sent as part of these tests.
 
 ---
 
@@ -1387,9 +1390,9 @@ java -cp "$env:LOCALAPPDATA\Deferment\build\classes;$env:LOCALAPPDATA\Deferment\
 
 The command is for Windows. Ensure the configured database and document directory are appropriate before starting the application.
 
-The standalone target is Tomcat 11 with Java 25 and `%LOCALAPPDATA%\Deferment\build\SpringWebProject.war` on Windows (`target/SpringWebProject.war` elsewhere). A disposable, test-configured WAR started on an isolated standalone Tomcat 11 instance against isolated MySQL 8.4 and passed selected browser flows. This did not validate the unchanged production configuration; do not deploy over an existing installation or its documents.
+The standalone target is Tomcat 11 with Java 25 and `%LOCALAPPDATA%\Deferment\build\SpringWebProject.war` on Windows (`target/SpringWebProject.war` elsewhere). A disposable, test-configured WAR started on an isolated standalone Tomcat 11 instance against isolated MySQL 8.4 and passed selected browser flows. This standalone test is separate from the owner-verified Heroku deployment and does not establish that every production workflow or external integration is verified.
 
-The `Procfile` launches `HerokuMain`, which uses `$PORT` or port `8080` and serves the WAR unpacked during Maven packaging.
+The application is deployed to Heroku, and the project owner has verified the deployment. Its `system.properties` selects Java 25; the `Procfile` launches `HerokuMain`, which starts the current embedded Tomcat 11 configuration, listens on Heroku's `$PORT` (or port `8080` locally), and serves the WAR unpacked during Maven packaging. This deployment verification is not a claim that live Google Drive or SMTP functionality has been independently verified.
 
 ---
 
@@ -1407,6 +1410,18 @@ mvn clean package
 
 This performs the default build and excludes browser UI tests.
 The normal tests use HSQLDB; selected MySQL and browser validation was run separately against isolated servers and disposable application copies. Standalone browser checks included login, roles, synthetic PDF submission and download, lecturer decisions, and programme creation and deletion. These checks do not establish complete workflow coverage.
+
+Latest supplied Maven package results:
+
+| Measure | Result |
+|---|---:|
+| Tests run | 138 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 1 |
+| Build | SUCCESS |
+
+The successful package produced `SpringWebProject.war`. The skipped test is the optional PostgreSQL compatibility test; it is recorded as skipped, not as a passing PostgreSQL integration test.
 
 The isolated MySQL setup script creates a fresh server data directory and a restricted test account. It refuses to reuse an existing data directory or credentials file. `-MySqlBase` selects the server installation, and `-PropertiesFile` selects a Git-ignored credentials file. It does not configure the normal Maven suite to use MySQL. Never point DBUnit or UI tests at an existing application database: they modify test data.
 
@@ -1465,6 +1480,20 @@ mvn "-Dtest=WebApplicationContextDiagnosticTest" test
 
 The diagnostic creates the real Root context and the conventional `mvc-dispatcher` child context. It verifies bean ownership, context separation, dependency injection, MVC mappings, and transaction proxies. It also prints bean inventories and handler mappings to the test output.
 
+Latest runtime diagnostic results:
+
+| Component/check | Verified result |
+|---|---:|
+| Root context services | 10 / 10 |
+| Root context repositories | 9 / 9 |
+| MVC Child context controllers | 12 / 12 |
+| Controllers in Root context | 0 |
+| Services in Child context | 0 |
+| Repositories in Child context | 0 |
+| Duplicate application component registrations | 0 |
+
+The MVC Child context correctly inherits infrastructure, services and repositories from the Root context. Services and repositories are registered in Root; controllers are registered in the MVC Child. Required service-to-repository injection checks and repository transaction-proxy checks passed. The runtime context diagnostic passed.
+
 Configuration diagnostics prove configuration and proxy structure. They do not prove successful business transactions or end-to-end browser behaviour.
 
 <a id="spring-configuration-checker"></a>
@@ -1505,15 +1534,14 @@ The six browser classes are excluded from the default Maven build. `HeadlessChro
 
 Execution status:
 
-- The default Maven test suite previously passed 82 tests.
 - The autonomous UI suite (`mvn -Pui-tests test-compile surefire:test@autonomous-ui-tests`) ran all 32 Selenium tests locally: 32 run, 0 failures, 0 errors, 0 skipped, exit code 0, about 140 s.
 - To reach this, the tests' navigation and selectors were updated for the redesigned UI (no "Menu Options" menu). Assertions changed: Programme title and modify-list size, the ` | Deferment` title suffix in Lecturer and Student tests, and the Deferral row count (now previous count + 1). The deferral "Download Deferral Form" click was removed and the student ID field is now prefilled and read-only.
 - Seven JSPs that depended on jQuery were rewritten in plain JavaScript, and `DeferralJdbcDaoSupport` now requests generated keys on the module-deferral insert, which fixed an HSQLDB failure.
-- This validates the embedded Tomcat + HSQLDB setup only, not MySQL or a standalone Tomcat deployment. The run was local; no GitHub Actions result exists.
+- This validates the embedded Tomcat + HSQLDB UI-test setup only, not MySQL or every production workflow. The run was local; no GitHub Actions result exists.
 
 ### GitHub Actions
 
-No GitHub Actions validation is claimed for this local migration.
+No GitHub Actions validation is claimed in this README.
 
 ### Logging
 
@@ -1585,8 +1613,8 @@ The JSP, Jakarta Tags, Spring MVC, Spring JDBC, and embedded WAR architecture ar
 - Decision authorization is scoped to the assigned lecturer, with administrator oversight.
 - User provisioning and role assignment require a controlled database process.
 - The README and tests should not be used to claim complete MySQL concurrency verification.
-- Selenium/UI test dependencies require a running application and dedicated database.
-- Standalone Tomcat 11 startup was verified only with a disposable test-configured WAR; remaining browser workflows and production configuration are not yet verified.
+- The Selenium UI suite is a separate profile using an isolated HSQLDB and embedded Tomcat; it does not establish that every workflow or external integration is verified.
+- Standalone Tomcat 11 startup was verified with a disposable test-configured WAR; the owner-verified Heroku deployment is separate, and remaining workflows and external integrations may not have been independently verified.
 - Connector/J 9.7 release notes specify MySQL 8.0 and later, while the general download page describes broader compatibility; successful isolated tests do not resolve this discrepancy for MySQL 5.7.
 - Fresh MySQL 8.4 schema creation fails with its default foreign-key restriction; the tested legacy compatibility setting is deprecated.
 
