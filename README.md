@@ -91,6 +91,7 @@ All repository changes described here are local. No commit, push, or deployment 
   - [16. Configuration](#16-configuration)
     - [Local database](#local-database)
     - [PostgreSQL](#postgresql)
+    - [Heroku Google Drive storage](#heroku-google-drive-storage)
     - [SMTP](#smtp)
   - [17. Building and Running](#17-building-and-running)
   - [18. Testing](#18-testing)
@@ -375,7 +376,7 @@ The original image is:
 The resulting colour palette is shown below.
 
 <div style="margin-left: 40px;">
-  <img src="./assets/images/Palette.png" alt="Colour palette swatch" style="width:60%;">
+  <img src="./assets/images/palette.png" alt="Colour palette swatch" style="width:60%;">
 </div>
 <details>
 <summary>Colour palette details</summary>
@@ -578,44 +579,9 @@ The specification is a design and verification target, not evidence that every p
 
 The application uses two Spring `WebApplicationContext` instances:
 
-```mermaid
-flowchart LR
-    HTTP[HTTP request] --> Filter[Spring Security filter]
+![Architecture](./assets/images/architecture/architecture-white.jpeg#gh-light-mode-only)
+![Architecture](./assets/images/architecture/architecture-dark.jpeg#gh-dark-mode-only)
 
-    subgraph Root["Root WebApplicationContext / Parent"]
-        Security[Spring Security]
-        DataSource[DataSource]
-        TransactionManager[DataSourceTransactionManager]
-        Service[Service beans]
-        Repository[Repository / DAO beans]
-        Mail[JavaMailSender / Mail]
-        Database[(Relational database)]
-
-        Security -. uses .-> DataSource
-        Service --> Repository
-        Repository --> DataSource
-        TransactionManager --> DataSource
-        DataSource --> Database
-    end
-
-    subgraph Child["MVC WebApplicationContext / DispatcherServlet Child"]
-        Dispatcher[DispatcherServlet]
-        Controller[Controllers]
-        Validation[Validation]
-        ModelAndView[ModelAndView]
-        Views[Spring view definitions and JSP layout]
-
-        Dispatcher --> Controller
-        Controller --> Validation
-        Controller --> ModelAndView
-        ModelAndView -->|resolves| Views
-    end
-
-    Filter --> Security
-    Security --> Dispatcher
-    Root -. parent of .-> Child
-    Controller -. injects and calls .-> Service
-```
 
 ![Spring MVC request flow, application contexts and beans](./Architecture-contexts-and-beans.png)
 
@@ -838,19 +804,8 @@ Current relevant usage includes:
 
 ### Transaction lifecycle
 
-```mermaid
-flowchart LR
-    Browser[Browser] --> Controller[Spring MVC Controller]
-    Controller --> Proxy[Spring Transaction Proxy]
-    Proxy --> Service[Application Service]
-    Proxy -. begins and completes transaction .-> Manager[DataSourceTransactionManager]
-    Service --> DAO[Repository / DAO]
-    DAO --> JdbcTemplate[JdbcTemplate]
-    JdbcTemplate --> Database[(Relational Database)]
-    Manager -. manages database connection .-> Database
-    Service -. document write and rollback cleanup .-> PDF[Filesystem or Google Drive]
-    Controller -. email after service commit .-> SMTP[SMTP email]
-```
+![Transaction Lifecycle](./assets/images/transaction-lifecycle/lifecycle-white.jpeg#gh-light-mode-only)
+![Transaction Lifecycle](./assets/images/transaction-lifecycle/lifecycle-dark.jpg#gh-dark-mode-only)
 
 The browser/controller layer receives the request and performs the validation present in each flow. The controller calls the service proxy, which establishes the Spring transaction before invoking the service method. The service coordinates the operation; the DAO and `JdbcTemplate` perform database operations. When the transaction boundary is reached, a successful operation commits and an applicable exception causes rollback. Repository operations marked `REQUIRED` join this surrounding service transaction.
 
